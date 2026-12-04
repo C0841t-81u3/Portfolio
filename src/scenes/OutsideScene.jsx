@@ -15,6 +15,16 @@ const CASTLE_SCALE = 0.75
 const CASTLE_POS = [0, 0, -14.75]
 const GATE_Z = -0.94
 
+const NORMAL_SCALE_COBBLE = new THREE.Vector2(1.15, 1.15)
+const NORMAL_SCALE_PATH = new THREE.Vector2(1.0, 1.0)
+const NORMAL_SCALE_CURB = new THREE.Vector2(0.9, 0.9)
+const NORMAL_SCALE_OAK = new THREE.Vector2(1.2, 1.2)
+
+const GATE_WAIT_POS = new THREE.Vector3(0, 1.88, 1.55)
+const INSIDE_ARRIVAL_POS = new THREE.Vector3(0, 1.98, -0.4)
+const GATE_LOOK_POS = new THREE.Vector3(0, 1.62, -3.2)
+const INSIDE_LOOK_POS = new THREE.Vector3(0, 1.6, -5.8)
+
 function seededRandom(seed) {
   let s = seed >>> 0
   return () => {
@@ -163,7 +173,7 @@ function CourtyardGround({ transitionRef }) {
         <meshStandardMaterial
           ref={groundMatRef}
           {...cobbleMaps}
-          normalScale={new THREE.Vector2(1.15, 1.15)}
+          normalScale={NORMAL_SCALE_COBBLE}
           color="#a8b0bf"
           roughness={0.86}
           metalness={0.08}
@@ -175,7 +185,7 @@ function CourtyardGround({ transitionRef }) {
         <boxGeometry args={[3.4, 0.06, 27.5]} />
         <meshStandardMaterial
           {...pathMaps}
-          normalScale={new THREE.Vector2(1.0, 1.0)}
+          normalScale={NORMAL_SCALE_PATH}
           color="#b7beca"
           roughness={0.82}
           metalness={0.06}
@@ -188,7 +198,7 @@ function CourtyardGround({ transitionRef }) {
           <boxGeometry args={[0.28, 0.14, 27.6]} />
           <meshStandardMaterial
             {...curbMaps}
-            normalScale={new THREE.Vector2(0.9, 0.9)}
+            normalScale={NORMAL_SCALE_CURB}
             color="#c3c8d2"
             roughness={0.88}
             metalness={0.04}
@@ -324,7 +334,7 @@ function CastleGate({ isOpen, onOpen, transitionRef }) {
           <boxGeometry args={[0.9, 3.0, 0.12]} />
           <meshStandardMaterial
             {...oakMaps}
-            normalScale={new THREE.Vector2(1.2, 1.2)}
+            normalScale={NORMAL_SCALE_OAK}
             color={hovered ? '#b59272' : '#967658'}
             roughness={0.86}
             metalness={0.05}
@@ -604,9 +614,18 @@ export default function OutsideScene({ transitionRef }) {
   const audio = useAudio({ muted })
 
   const exteriorGroupRef = useRef()
+  const scrollElRef = useRef(null)
   const openedOnce = useRef(false)
   const manualOffset = useRef(new THREE.Vector3(0, 0, 0))
   const transitionElapsed = useRef(0)
+  const transitionStartPosRef = useRef(new THREE.Vector3(0.6, 4.1, 25.5))
+  const transitionStartLookRef = useRef(new THREE.Vector3(0, 6.4, GATE_Z - 7))
+  const outsideLookRef = useRef(new THREE.Vector3(0, 6.4, GATE_Z - 7))
+  const tempLookRef = useRef(new THREE.Vector3())
+
+  useEffect(() => {
+    scrollElRef.current = scroll?.el ?? null
+  }, [scroll])
 
   useEffect(() => {
     audio.setMuted(muted)
@@ -618,14 +637,18 @@ export default function OutsideScene({ transitionRef }) {
     setPhase('transition')
   }, [setPhase])
 
-  // Sync audio & animation timer when entering transition from either gate click or HUD button
+  // Capture exact camera pose & start gate creak when entering transition
   useEffect(() => {
     if (phase === 'transition') {
       openedOnce.current = true
       transitionElapsed.current = 0
+      transitionStartPosRef.current.copy(camera.position)
+      transitionStartLookRef.current.copy(outsideLookRef.current)
       audio.playGate()
+    } else if (phase === 'inside' && scrollElRef.current) {
+      scrollElRef.current.scrollTop = 0
     }
-  }, [phase, audio])
+  }, [phase, audio, camera])
 
   useEffect(() => {
     if (exitRequestId > 0) {
@@ -633,8 +656,12 @@ export default function OutsideScene({ transitionRef }) {
       transitionElapsed.current = 0
       transitionRef.current = 0
       manualOffset.current.set(0, 0, 0)
+      if (scrollElRef.current) {
+        scrollElRef.current.scrollTop = 0
+      }
       camera.position.set(0.6, 4.1, 25.5)
-      camera.lookAt(0, 6.2, -10)
+      outsideLookRef.current.set(0, 6.4, GATE_Z - 7)
+      camera.lookAt(outsideLookRef.current)
       audio.startOutside()
     }
   }, [exitRequestId, transitionRef, camera, audio])
@@ -644,7 +671,7 @@ export default function OutsideScene({ transitionRef }) {
 
     if (exteriorGroupRef.current) {
       exteriorGroupRef.current.visible =
-        phase === 'outside' || (phase === 'transition' && transitionRef.current < 0.58)
+        phase === 'outside' || (phase === 'transition' && transitionRef.current < 0.56)
     }
 
     if (phase === 'outside') {
@@ -676,17 +703,19 @@ export default function OutsideScene({ transitionRef }) {
       const targetX = THREE.MathUtils.lerp(0.6, 0, reveal) + manualOffset.current.x
       const targetY = THREE.MathUtils.lerp(4.1, 1.9, reveal)
 
-      const smooth = 1 - Math.exp(-safeDt * 4.0)
-      state.camera.position.x = THREE.MathUtils.lerp(state.camera.position.x, targetX, smooth)
-      state.camera.position.y = THREE.MathUtils.lerp(state.camera.position.y, targetY, smooth)
-      state.camera.position.z = THREE.MathUtils.lerp(state.camera.position.z, targetZ, smooth)
+      state.camera.position.x = THREE.MathUtils.damp(state.camera.position.x, targetX, 5.5, safeDt)
+      state.camera.position.y = THREE.MathUtils.damp(state.camera.position.y, targetY, 5.5, safeDt)
+      state.camera.position.z = THREE.MathUtils.damp(state.camera.position.z, targetZ, 5.5, safeDt)
 
       const t = state.clock.getElapsedTime()
-      state.camera.position.x += Math.sin(t * 0.52) * 0.009
-      state.camera.position.y += Math.sin(t * 0.82) * 0.006
+      state.camera.position.x += Math.sin(t * 0.52) * 0.007
+      state.camera.position.y += Math.sin(t * 0.82) * 0.005
 
       const lookY = THREE.MathUtils.lerp(6.4, 2.2, reveal)
-      state.camera.lookAt(0, lookY, GATE_Z - 7)
+      outsideLookRef.current.y = THREE.MathUtils.damp(outsideLookRef.current.y, lookY, 6.0, safeDt)
+      outsideLookRef.current.x = THREE.MathUtils.damp(outsideLookRef.current.x, 0, 6.0, safeDt)
+      outsideLookRef.current.z = GATE_Z - 7
+      state.camera.lookAt(outsideLookRef.current)
 
       const distToGate = Math.abs(state.camera.position.z - GATE_Z)
       const proximity = THREE.MathUtils.clamp(1 - distToGate / 14, 0, 1)
@@ -697,22 +726,31 @@ export default function OutsideScene({ transitionRef }) {
       }
     } else if (phase === 'transition') {
       transitionElapsed.current += safeDt
-      const duration = 2.4
+      const duration = 2.75
       const rawK = THREE.MathUtils.clamp(transitionElapsed.current / duration, 0, 1)
-      const easedK = THREE.MathUtils.smootherstep(rawK, 0, 1)
-      transitionRef.current = easedK
 
-      const smooth = 1 - Math.exp(-safeDt * 3.8)
-      const targetZ = THREE.MathUtils.lerp(4.2, -2.6, easedK)
-      state.camera.position.x = THREE.MathUtils.lerp(state.camera.position.x, 0, smooth)
-      state.camera.position.y = THREE.MathUtils.lerp(state.camera.position.y, 1.75, smooth)
-      state.camera.position.z = THREE.MathUtils.lerp(state.camera.position.z, targetZ, smooth)
-      state.camera.lookAt(0, 1.55, -8)
+      if (rawK < 0.52) {
+        // Stage 1: Smoothly glide from current courtyard position up to the opening gatehouse
+        const k1 = THREE.MathUtils.smootherstep(rawK / 0.52, 0, 1)
+        state.camera.position.lerpVectors(transitionStartPosRef.current, GATE_WAIT_POS, k1)
+        tempLookRef.current.lerpVectors(transitionStartLookRef.current, GATE_LOOK_POS, k1)
+        state.camera.lookAt(tempLookRef.current)
+        transitionRef.current = k1 * 0.14
+      } else {
+        // Stage 2: Pass cleanly through the glowing archway directly to InsideScene's camera pose
+        const k2 = THREE.MathUtils.smootherstep((rawK - 0.52) / 0.48, 0, 1)
+        state.camera.position.lerpVectors(GATE_WAIT_POS, INSIDE_ARRIVAL_POS, k2)
+        tempLookRef.current.lerpVectors(GATE_LOOK_POS, INSIDE_LOOK_POS, k2)
+        state.camera.lookAt(tempLookRef.current)
+        transitionRef.current = 0.14 + k2 * 0.86
+      }
 
-      audio.crossfadeOutsideToInside(easedK)
+      audio.crossfadeOutsideToInside(transitionRef.current)
 
       if (rawK >= 1) {
         transitionRef.current = 1
+        state.camera.position.copy(INSIDE_ARRIVAL_POS)
+        state.camera.lookAt(INSIDE_LOOK_POS)
         setPhase('inside')
         audio.playEnter()
         audio.startInside()

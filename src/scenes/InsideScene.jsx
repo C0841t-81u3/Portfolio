@@ -1,12 +1,21 @@
 import { Float, Html } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
-import gsap from 'gsap'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { SANCTUARY_STATIONS } from '../data/portfolioData.js'
 import { useExperience } from '../state/experienceContext.js'
 import { cursorPointer, stopEvent } from '../utils/interaction.js'
+import {
+  createBinaryMatrixPlate,
+  createCodexPageTexture,
+  createDispatchPlate,
+  createProcessorPcbTexture,
+} from '../utils/artifactCanvases.js'
 import { usePbrTextureSet } from '../utils/textures.js'
+
+const NORMAL_SCALE_MARBLE = new THREE.Vector2(0.85, 0.85)
+const NORMAL_SCALE_WALL = new THREE.Vector2(1.15, 1.15)
+const NORMAL_SCALE_OAK = new THREE.Vector2(1.1, 1.1)
 
 function seededRandom(seed) {
   let s = seed >>> 0
@@ -23,20 +32,20 @@ function SanctuaryLights({ transitionRef }) {
 
   useFrame(() => {
     const k = transitionRef.current
-    if (keyRef.current) keyRef.current.intensity = 0.15 + 2.35 * k
-    if (fillRef.current) fillRef.current.intensity = 0.08 + 0.95 * k
-    if (coreLightRef.current) coreLightRef.current.intensity = 0.4 + 6.8 * k
+    if (keyRef.current) keyRef.current.intensity = 0.25 + 2.35 * k
+    if (fillRef.current) fillRef.current.intensity = 0.12 + 1.0 * k
+    if (coreLightRef.current) coreLightRef.current.intensity = 0.6 + 6.8 * k
   })
 
   return (
     <>
-      <ambientLight intensity={0.42} color="#f6dec0" />
+      <ambientLight intensity={0.44} color="#f6dec0" />
       <directionalLight
         ref={keyRef}
         castShadow
-        position={[4.5, 10.5, 3.5]}
+        position={[4.5, 10.5, 3.8]}
         intensity={2.4}
-        color="#ffdfb8"
+        color="#ffe2bd"
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
         shadow-camera-near={0.5}
@@ -49,14 +58,14 @@ function SanctuaryLights({ transitionRef }) {
       />
       <directionalLight
         ref={fillRef}
-        position={[-6, 5, -1]}
-        intensity={0.95}
-        color="#9fb4dc"
+        position={[-6, 5, -0.5]}
+        intensity={1.0}
+        color="#a6b9e0"
       />
       <pointLight
         ref={coreLightRef}
-        position={[0, 4.4, -5.4]}
-        color="#ffca80"
+        position={[0, 4.4, -4.8]}
+        color="#ffcb82"
         intensity={7.2}
         distance={18}
         decay={1.8}
@@ -69,7 +78,7 @@ function SubtleDustMotes() {
   const pointsRef = useRef()
   const geo = useMemo(() => {
     const rand = seededRandom(88421)
-    const count = 90
+    const count = 85
     const pos = new Float32Array(count * 3)
     for (let i = 0; i < count; i++) {
       pos[i * 3] = (rand() - 0.5) * 11
@@ -90,11 +99,11 @@ function SubtleDustMotes() {
   return (
     <points ref={pointsRef} geometry={geo}>
       <pointsMaterial
-        size={0.032}
+        size={0.03}
         sizeAttenuation
         color="#f5d59c"
         transparent
-        opacity={0.38}
+        opacity={0.35}
         depthWrite={false}
       />
     </points>
@@ -130,7 +139,7 @@ function SanctuaryArchitecture() {
         <circleGeometry args={[14.5, 64]} />
         <meshStandardMaterial
           {...marbleMaps}
-          normalScale={new THREE.Vector2(0.85, 0.85)}
+          normalScale={NORMAL_SCALE_MARBLE}
           color="#cfc7bd"
           roughness={0.78}
           metalness={0.1}
@@ -163,7 +172,7 @@ function SanctuaryArchitecture() {
           <boxGeometry args={[13.6, 7.2, 0.5]} />
           <meshStandardMaterial
             {...wallStoneMaps}
-            normalScale={new THREE.Vector2(1.15, 1.15)}
+            normalScale={NORMAL_SCALE_WALL}
             color="#a39c93"
             roughness={0.92}
             metalness={0.04}
@@ -175,7 +184,7 @@ function SanctuaryArchitecture() {
           <boxGeometry args={[13.4, 1.85, 0.12]} />
           <meshStandardMaterial
             {...oakMaps}
-            normalScale={new THREE.Vector2(1.1, 1.1)}
+            normalScale={NORMAL_SCALE_OAK}
             color="#8e7154"
             roughness={0.85}
             metalness={0.05}
@@ -199,17 +208,14 @@ function SanctuaryArchitecture() {
 
         {/* Leaded Stained-Glass Rose Window */}
         <group position={[0, 1.15, 0.28]}>
-          {/* Carved stone frame ring */}
           <mesh castShadow>
             <torusGeometry args={[1.48, 0.14, 16, 48]} />
             <meshStandardMaterial {...darkStoneMaps} color="#7d7873" roughness={0.88} />
           </mesh>
-          {/* Inner brass collar */}
           <mesh position={[0, 0, 0.03]}>
             <torusGeometry args={[1.34, 0.045, 12, 48]} />
             <meshStandardMaterial {...brassMaps} color="#d9ac5b" metalness={0.88} roughness={0.45} />
           </mesh>
-          {/* Stained-glass mosaic disc */}
           <mesh position={[0, 0, -0.02]}>
             <circleGeometry args={[1.33, 48]} />
             <meshStandardMaterial
@@ -224,7 +230,6 @@ function SanctuaryArchitecture() {
               metalness={0.12}
             />
           </mesh>
-          {/* Wrought-iron radial tracery bars */}
           {roseSpokes.map((idx) => (
             <mesh key={idx} position={[0, 0, 0.02]} rotation-z={(idx * Math.PI) / 6}>
               <boxGeometry args={[2.64, 0.045, 0.05]} />
@@ -258,7 +263,7 @@ function SanctuaryArchitecture() {
         ))}
       </group>
 
-      {/* Angled Left & Right Sanctuary Wing Walls (enclosing the hall) */}
+      {/* Angled Left & Right Sanctuary Wing Walls */}
       {[
         { pos: [-7.2, 3.4, -4.6], rotY: Math.PI / 2.65 },
         { pos: [7.2, 3.4, -4.6], rotY: -Math.PI / 2.65 },
@@ -268,7 +273,7 @@ function SanctuaryArchitecture() {
             <boxGeometry args={[9.2, 7.2, 0.45]} />
             <meshStandardMaterial
               {...wingStoneMaps}
-              normalScale={new THREE.Vector2(1.1, 1.1)}
+              normalScale={NORMAL_SCALE_WALL}
               color="#9a938a"
               roughness={0.92}
             />
@@ -295,13 +300,12 @@ function SanctuaryArchitecture() {
             <cylinderGeometry args={[0.32, 0.37, 6.6, 16]} />
             <meshStandardMaterial
               {...darkStoneMaps}
-              normalScale={new THREE.Vector2(1.1, 1.1)}
+              normalScale={NORMAL_SCALE_WALL}
               color="#857f78"
               roughness={0.86}
               metalness={0.05}
             />
           </mesh>
-          {/* Stepped stone plinth base */}
           <mesh position={[0, -3.12, 0]} castShadow receiveShadow>
             <boxGeometry args={[0.92, 0.38, 0.92]} />
             <meshStandardMaterial {...darkStoneMaps} color="#726c66" roughness={0.88} />
@@ -310,7 +314,6 @@ function SanctuaryArchitecture() {
             <cylinderGeometry args={[0.42, 0.48, 0.18, 16]} />
             <meshStandardMaterial {...brassMaps} color="#c89a4d" metalness={0.85} roughness={0.5} />
           </mesh>
-          {/* Brass & stone capital */}
           <mesh position={[0, 3.05, 0]}>
             <cylinderGeometry args={[0.48, 0.36, 0.22, 16]} />
             <meshStandardMaterial {...brassMaps} color="#c89a4d" metalness={0.85} roughness={0.5} />
@@ -321,235 +324,381 @@ function SanctuaryArchitecture() {
   )
 }
 
-/** Machined gear wheel with real radial teeth for the Skills engineering artifact. */
-function GearWheel({ radius = 0.26, thickness = 0.05, teeth = 12, ironMaps, brassMaps, useBrass = true }) {
-  const matMaps = useBrass ? brassMaps : ironMaps
-  const color = useBrass ? '#ebc372' : '#9aa4b4'
-  const toothAngles = useMemo(
-    () => Array.from({ length: teeth }, (_, i) => (i * Math.PI * 2) / teeth),
-    [teeth],
-  )
-
+/** Framed brushed-brass & dark-iron rectangular display housing shared by plate artifacts. */
+function PlateFrame({ width, height, depth = 0.042, ironMaps, brassMaps, hovered, active }) {
+  const rimEmissive = active ? 0.35 : hovered ? 0.2 : 0.06
   return (
     <group>
-      <mesh castShadow>
-        <cylinderGeometry args={[radius, radius, thickness, 24]} />
-        <meshStandardMaterial {...matMaps} color={color} metalness={0.86} roughness={0.36} />
+      {/* Heavy wrought-iron back chassis */}
+      <mesh castShadow receiveShadow>
+        <boxGeometry args={[width, height, depth]} />
+        <meshStandardMaterial {...ironMaps} color="#474c56" metalness={0.86} roughness={0.48} />
       </mesh>
-      <mesh>
-        <cylinderGeometry args={[radius * 0.32, radius * 0.32, thickness * 1.35, 16]} />
-        <meshStandardMaterial {...ironMaps} color="#6f7784" metalness={0.86} roughness={0.4} />
-      </mesh>
-      {toothAngles.map((ang, i) => (
-        <mesh
-          key={i}
-          position={[Math.cos(ang) * (radius + 0.025), 0, Math.sin(ang) * (radius + 0.025)]}
-          rotation-y={-ang}
-          castShadow
-        >
-          <boxGeometry args={[0.065, thickness * 0.92, 0.042]} />
-          <meshStandardMaterial {...matMaps} color={color} metalness={0.86} roughness={0.36} />
-        </mesh>
-      ))}
-    </group>
-  )
-}
-
-/** Crafted PBR artifacts representing Projects, About, Skills, and Contact. */
-function ArtifactEmblem({ id, hovered, active, brassMaps, ironMaps, oakMaps }) {
-  const mainRef = useRef()
-  const ringARef = useRef()
-  const ringBRef = useRef()
-  const gearARef = useRef()
-  const gearBRef = useRef()
-
-  useFrame((state, dt) => {
-    const speed = hovered || active ? 1.15 : 0.42
-    if (mainRef.current) {
-      if (id === 'about') {
-        mainRef.current.rotation.y = Math.sin(state.clock.getElapsedTime() * 0.65) * 0.42
-      } else {
-        mainRef.current.rotation.y += dt * speed
-      }
-    }
-    if (ringARef.current) {
-      ringARef.current.rotation.x += dt * speed * 0.75
-      ringARef.current.rotation.z -= dt * speed * 0.4
-    }
-    if (ringBRef.current) {
-      ringBRef.current.rotation.y -= dt * speed * 0.85
-      ringBRef.current.rotation.x += dt * speed * 0.3
-    }
-    if (gearARef.current) {
-      gearARef.current.rotation.y += dt * speed * 1.4
-    }
-    if (gearBRef.current) {
-      gearBRef.current.rotation.y -= dt * speed * 1.86
-    }
-  })
-
-  const glow = active ? 0.65 : hovered ? 0.42 : 0.18
-
-  if (id === 'projects') {
-    // Armillary Orrery & Precision Gimbal
-    return (
-      <group ref={mainRef}>
-        <mesh castShadow>
-          <octahedronGeometry args={[0.16, 1]} />
-          <meshStandardMaterial
-            color="#8bb5e8"
-            emissive="#4c84cc"
-            emissiveIntensity={0.45 + glow}
-            roughness={0.18}
-            metalness={0.3}
-          />
-        </mesh>
-        <mesh ref={ringARef} castShadow>
-          <torusGeometry args={[0.38, 0.026, 12, 40]} />
-          <meshStandardMaterial {...brassMaps} color="#e2b764" metalness={0.9} roughness={0.38} />
-        </mesh>
-        <mesh ref={ringBRef} rotation-x={Math.PI / 3} castShadow>
-          <torusGeometry args={[0.3, 0.022, 12, 36]} />
-          <meshStandardMaterial {...ironMaps} color="#828a98" metalness={0.88} roughness={0.42} />
-        </mesh>
-        <mesh rotation-z={Math.PI / 4}>
-          <cylinderGeometry args={[0.014, 0.014, 0.82, 8]} />
-          <meshStandardMaterial {...brassMaps} color="#d6aa56" metalness={0.9} roughness={0.4} />
-        </mesh>
-      </group>
-    )
-  }
-
-  if (id === 'about') {
-    // Brass-bound Oak Codex / Architectural Tablet
-    return (
-      <group ref={mainRef} rotation-x={0.28}>
-        <mesh castShadow>
-          <boxGeometry args={[0.48, 0.58, 0.085]} />
-          <meshStandardMaterial {...oakMaps} color="#b08862" roughness={0.74} metalness={0.08} />
-        </mesh>
-        {/* Inner aged parchment & engraved brass cover plate */}
-        <mesh position={[0, 0, 0.046]} castShadow>
-          <boxGeometry args={[0.36, 0.45, 0.016]} />
-          <meshStandardMaterial
-            {...brassMaps}
-            color="#eac272"
-            emissive="#785218"
-            emissiveIntensity={0.22 + glow * 0.45}
-            metalness={0.84}
-            roughness={0.34}
-          />
-        </mesh>
-        {/* Center inlaid ivory-parchment folio emblem */}
-        <mesh position={[0, 0, 0.056]}>
-          <boxGeometry args={[0.24, 0.32, 0.008]} />
-          <meshStandardMaterial
-            color="#d9cbb2"
-            emissive="#4a3a22"
-            emissiveIntensity={0.25}
-            roughness={0.55}
-            metalness={0.12}
-          />
-        </mesh>
-        <mesh position={[-0.23, 0, 0]}>
-          <cylinderGeometry args={[0.048, 0.048, 0.59, 12]} />
-          <meshStandardMaterial {...ironMaps} color="#7e8694" metalness={0.85} roughness={0.42} />
-        </mesh>
-      </group>
-    )
-  }
-
-  if (id === 'skills') {
-    // Interlocking Machined Planetary Gear Assembly
-    return (
-      <group rotation-x={1.22} rotation-z={0.1}>
-        <group ref={gearARef} position={[-0.14, 0, 0]}>
-          <GearWheel radius={0.23} thickness={0.055} teeth={12} ironMaps={ironMaps} brassMaps={brassMaps} useBrass />
-        </group>
-        <group ref={gearBRef} position={[0.21, 0.02, 0.08]}>
-          <GearWheel radius={0.155} thickness={0.055} teeth={9} ironMaps={ironMaps} brassMaps={brassMaps} useBrass={false} />
-        </group>
-      </group>
-    )
-  }
-
-  // Contact: Wrought-Iron & Brass Gothic Beacon Lantern
-  return (
-    <group ref={mainRef}>
-      {/* Top & bottom caps */}
-      <mesh position={[0, -0.24, 0]} castShadow>
-        <cylinderGeometry args={[0.2, 0.24, 0.07, 6]} />
-        <meshStandardMaterial {...ironMaps} color="#585e68" metalness={0.86} roughness={0.48} />
-      </mesh>
-      <mesh position={[0, 0.24, 0]} castShadow>
-        <coneGeometry args={[0.23, 0.18, 6]} />
-        <meshStandardMaterial {...brassMaps} color="#d4a656" metalness={0.88} roughness={0.42} />
-      </mesh>
-      {/* Lantern corner mullions */}
-      {[0, 1, 2, 3, 4, 5].map((idx) => {
-        const a = (idx * Math.PI * 2) / 6
-        return (
-          <mesh key={idx} position={[Math.cos(a) * 0.16, 0, Math.sin(a) * 0.16]}>
-            <cylinderGeometry args={[0.015, 0.015, 0.44, 6]} />
-            <meshStandardMaterial {...ironMaps} color="#4e545e" metalness={0.86} roughness={0.45} />
-          </mesh>
-        )
-      })}
-      {/* Warm amber glass beacon core */}
-      <mesh>
-        <cylinderGeometry args={[0.11, 0.11, 0.36, 12]} />
+      {/* Brushed antique-brass bevel border strips */}
+      <mesh position={[0, height / 2 - 0.018, depth / 2 + 0.005]} castShadow>
+        <boxGeometry args={[width + 0.016, 0.036, 0.018]} />
         <meshStandardMaterial
-          color="#ffd088"
-          emissive="#f59e38"
-          emissiveIntensity={0.65 + glow}
-          roughness={0.2}
-          metalness={0.1}
+          {...brassMaps}
+          color="#deb464"
+          emissive="#8a5e18"
+          emissiveIntensity={rimEmissive}
+          metalness={0.88}
+          roughness={0.36}
+        />
+      </mesh>
+      <mesh position={[0, -height / 2 + 0.018, depth / 2 + 0.005]} castShadow>
+        <boxGeometry args={[width + 0.016, 0.036, 0.018]} />
+        <meshStandardMaterial
+          {...brassMaps}
+          color="#deb464"
+          emissive="#8a5e18"
+          emissiveIntensity={rimEmissive}
+          metalness={0.88}
+          roughness={0.36}
+        />
+      </mesh>
+      <mesh position={[-width / 2 + 0.018, 0, depth / 2 + 0.005]} castShadow>
+        <boxGeometry args={[0.036, height - 0.02, 0.018]} />
+        <meshStandardMaterial
+          {...brassMaps}
+          color="#deb464"
+          emissive="#8a5e18"
+          emissiveIntensity={rimEmissive}
+          metalness={0.88}
+          roughness={0.36}
+        />
+      </mesh>
+      <mesh position={[width / 2 - 0.018, 0, depth / 2 + 0.005]} castShadow>
+        <boxGeometry args={[0.036, height - 0.02, 0.018]} />
+        <meshStandardMaterial
+          {...brassMaps}
+          color="#deb464"
+          emissive="#8a5e18"
+          emissiveIntensity={rimEmissive}
+          metalness={0.88}
+          roughness={0.36}
         />
       </mesh>
     </group>
   )
 }
 
+/**
+ * [1] PROJECTS: Rectangular Binary Plate with live randomly changing 0 & 1 matrix bits.
+ */
+function BinaryPlateArtifact({ hovered, active, ironMaps, brassMaps, isVisible }) {
+  const plateRef = useRef(null)
+  const matRef = useRef(null)
+  const accRef = useRef(0)
+
+  useEffect(() => {
+    const plate = createBinaryMatrixPlate()
+    plateRef.current = plate
+    if (matRef.current) {
+      matRef.current.map = plate.texture
+      matRef.current.emissiveMap = plate.texture
+      matRef.current.needsUpdate = true
+    }
+    return () => {
+      plate.dispose()
+      plateRef.current = null
+    }
+  }, [])
+
+  useFrame((_, dt) => {
+    if (!isVisible || !plateRef.current) return
+    accRef.current += dt
+    const interval = hovered || active ? 0.065 : 0.11
+    if (accRef.current < interval) return
+    accRef.current = 0
+    plateRef.current.step(hovered || active)
+  })
+
+  return (
+    <group rotation-x={-0.14}>
+      <PlateFrame
+        width={0.9}
+        height={0.62}
+        ironMaps={ironMaps}
+        brassMaps={brassMaps}
+        hovered={hovered}
+        active={active}
+      />
+      <mesh position={[0, 0, 0.023]}>
+        <planeGeometry args={[0.81, 0.54]} />
+        <meshStandardMaterial
+          ref={matRef}
+          emissive="#ffffff"
+          emissiveIntensity={active ? 1.15 : hovered ? 1.0 : 0.85}
+          roughness={0.22}
+          metalness={0.12}
+        />
+      </mesh>
+    </group>
+  )
+}
+
+/**
+ * [2] ABOUT: Open Architect's Oak & Brass Codex with illuminated identity & schematic folio.
+ */
+function CodexArtifact({ hovered, active, oakMaps, brassMaps, ironMaps }) {
+  const matRef = useRef(null)
+
+  useEffect(() => {
+    const tex = createCodexPageTexture()
+    if (matRef.current) {
+      matRef.current.map = tex
+      matRef.current.emissiveMap = tex
+      matRef.current.needsUpdate = true
+    }
+    return () => tex.dispose()
+  }, [])
+
+  return (
+    <group rotation-x={-0.22}>
+      <mesh castShadow receiveShadow>
+        <boxGeometry args={[0.92, 0.62, 0.045]} />
+        <meshStandardMaterial {...oakMaps} color="#96704c" roughness={0.78} metalness={0.08} />
+      </mesh>
+      <mesh position={[0, 0, 0.024]}>
+        <boxGeometry args={[0.04, 0.61, 0.018]} />
+        <meshStandardMaterial
+          {...brassMaps}
+          color="#dcb05e"
+          emissive="#785016"
+          emissiveIntensity={active ? 0.35 : hovered ? 0.2 : 0.06}
+          metalness={0.86}
+          roughness={0.38}
+        />
+      </mesh>
+      <mesh position={[0, -0.3, 0.032]} castShadow>
+        <boxGeometry args={[0.9, 0.03, 0.04]} />
+        <meshStandardMaterial {...ironMaps} color="#545a66" metalness={0.85} roughness={0.45} />
+      </mesh>
+      <mesh position={[0, 0.005, 0.026]}>
+        <planeGeometry args={[0.83, 0.54]} />
+        <meshStandardMaterial
+          ref={matRef}
+          emissive="#ffe8c2"
+          emissiveIntensity={active ? 0.55 : hovered ? 0.42 : 0.28}
+          roughness={0.62}
+          metalness={0.04}
+        />
+      </mesh>
+    </group>
+  )
+}
+
+/**
+ * [3] SKILLS: Gold-Traced Silicon Processor Package & Bus Board (C++20 / RUST / QNX8 / GL4.5).
+ */
+function ProcessorModuleArtifact({ hovered, active, ironMaps, brassMaps }) {
+  const matRef = useRef(null)
+  const dieRef = useRef(null)
+
+  useEffect(() => {
+    const tex = createProcessorPcbTexture()
+    if (matRef.current) {
+      matRef.current.map = tex
+      matRef.current.emissiveMap = tex
+      matRef.current.needsUpdate = true
+    }
+    return () => tex.dispose()
+  }, [])
+
+  useFrame((state) => {
+    if (dieRef.current) {
+      const pulse = 0.35 + 0.25 * Math.sin(state.clock.getElapsedTime() * 2.4)
+      dieRef.current.material.emissiveIntensity =
+        (active ? 0.85 : hovered ? 0.65 : 0.32) + pulse * 0.25
+    }
+  })
+
+  return (
+    <group rotation-x={-0.25}>
+      <PlateFrame
+        width={0.72}
+        height={0.72}
+        depth={0.04}
+        ironMaps={ironMaps}
+        brassMaps={brassMaps}
+        hovered={hovered}
+        active={active}
+      />
+      <mesh position={[0, 0, 0.022]}>
+        <planeGeometry args={[0.64, 0.64]} />
+        <meshStandardMaterial
+          ref={matRef}
+          emissive="#f5d59c"
+          emissiveIntensity={active ? 0.85 : hovered ? 0.68 : 0.45}
+          roughness={0.35}
+          metalness={0.45}
+        />
+      </mesh>
+      <mesh position={[0, 0, 0.04]} castShadow>
+        <boxGeometry args={[0.3, 0.3, 0.032]} />
+        <meshStandardMaterial {...brassMaps} color="#dfb566" metalness={0.9} roughness={0.28} />
+      </mesh>
+      <mesh ref={dieRef} position={[0, 0, 0.058]}>
+        <boxGeometry args={[0.16, 0.16, 0.008]} />
+        <meshStandardMaterial
+          color="#96c4e8"
+          emissive="#5898d4"
+          emissiveIntensity={0.45}
+          roughness={0.18}
+          metalness={0.5}
+        />
+      </mesh>
+    </group>
+  )
+}
+
+/**
+ * [4] CONTACT: Brass & Oak Telegraph Dispatch Plate with pulsing signal waves and brass key.
+ */
+function DispatchKeyArtifact({ hovered, active, ironMaps, brassMaps, isVisible }) {
+  const plateRef = useRef(null)
+  const matRef = useRef(null)
+  const phaseRef = useRef(0)
+  const accRef = useRef(0)
+  const leverRef = useRef(null)
+
+  useEffect(() => {
+    const plate = createDispatchPlate()
+    plateRef.current = plate
+    if (matRef.current) {
+      matRef.current.map = plate.texture
+      matRef.current.emissiveMap = plate.texture
+      matRef.current.needsUpdate = true
+    }
+    return () => {
+      plate.dispose()
+      plateRef.current = null
+    }
+  }, [])
+
+  useFrame((_, dt) => {
+    if (!isVisible || !plateRef.current) return
+    accRef.current += dt
+    if (accRef.current >= 0.08) {
+      phaseRef.current += accRef.current * (hovered || active ? 1.5 : 0.7)
+      accRef.current = 0
+      plateRef.current.draw(phaseRef.current)
+    }
+    if (leverRef.current) {
+      const targetRot = hovered || active ? -0.18 : 0.04
+      leverRef.current.rotation.x = THREE.MathUtils.damp(
+        leverRef.current.rotation.x,
+        targetRot,
+        10,
+        Math.min(dt, 0.05),
+      )
+    }
+  })
+
+  return (
+    <group rotation-x={-0.18}>
+      <PlateFrame
+        width={0.88}
+        height={0.6}
+        ironMaps={ironMaps}
+        brassMaps={brassMaps}
+        hovered={hovered}
+        active={active}
+      />
+      <mesh position={[0, 0, 0.023]}>
+        <planeGeometry args={[0.79, 0.52]} />
+        <meshStandardMaterial
+          ref={matRef}
+          emissive="#ffffff"
+          emissiveIntensity={active ? 1.05 : hovered ? 0.9 : 0.72}
+          roughness={0.26}
+          metalness={0.14}
+        />
+      </mesh>
+      <group position={[0, -0.33, 0.06]} ref={leverRef}>
+        <mesh castShadow>
+          <boxGeometry args={[0.18, 0.03, 0.14]} />
+          <meshStandardMaterial {...ironMaps} color="#4d525c" metalness={0.85} roughness={0.45} />
+        </mesh>
+        <mesh position={[0, 0.028, 0.03]} castShadow>
+          <cylinderGeometry args={[0.042, 0.042, 0.025, 16]} />
+          <meshStandardMaterial {...brassMaps} color="#e5bd6c" metalness={0.9} roughness={0.32} />
+        </mesh>
+      </group>
+    </group>
+  )
+}
+
 function SanctuaryPedestal({ station, phase, active, showLabel, onActivate, sharedMaps }) {
-  const groupRef = useRef()
+  const floatGroupRef = useRef()
   const [hovered, setHovered] = useState(false)
   const { darkStoneMaps, marbleMaps, brassMaps, ironMaps, oakMaps } = sharedMaps
+  const isVisible = phase !== 'outside'
 
   useEffect(() => {
     cursorPointer(hovered)
     return () => cursorPointer(false)
   }, [hovered])
 
-  useEffect(() => {
-    if (!groupRef.current) return
-    gsap.to(groupRef.current.scale, {
-      x: hovered || active ? 1.1 : 1,
-      y: hovered || active ? 1.1 : 1,
-      z: hovered || active ? 1.1 : 1,
-      duration: 0.28,
-      ease: 'power2.out',
-    })
-  }, [hovered, active])
+  useFrame((_, dt) => {
+    if (!floatGroupRef.current) return
+    const safeDt = Math.min(dt, 0.05)
+    const targetScale = hovered || active ? 1.08 : 1.0
+    const s = THREE.MathUtils.damp(floatGroupRef.current.scale.x, targetScale, 8, safeDt)
+    floatGroupRef.current.scale.setScalar(s)
+    const targetY = hovered || active ? 0.5 : 0.44
+    floatGroupRef.current.position.y = THREE.MathUtils.damp(
+      floatGroupRef.current.position.y,
+      targetY,
+      8,
+      safeDt,
+    )
+  })
 
   return (
     <group position={station.position}>
-      {/* Interactive floating artifact */}
-      <Float speed={1.8} rotationIntensity={0.12} floatIntensity={0.22}>
+      {/* Interactive artifact */}
+      <Float speed={1.5} rotationIntensity={0.04} floatIntensity={0.14}>
         <group
-          ref={groupRef}
-          position={[0, 0.42, 0]}
+          ref={floatGroupRef}
+          position={[0, 0.44, 0]}
           onPointerOver={(e) => (stopEvent(e), setHovered(true))}
           onPointerOut={() => setHovered(false)}
           onClick={(e) => (stopEvent(e), onActivate?.(station.id))}
         >
-          <ArtifactEmblem
-            id={station.id}
-            hovered={hovered}
-            active={active}
-            brassMaps={brassMaps}
-            ironMaps={ironMaps}
-            oakMaps={oakMaps}
-          />
+          {station.id === 'projects' ? (
+            <BinaryPlateArtifact
+              hovered={hovered}
+              active={active}
+              ironMaps={ironMaps}
+              brassMaps={brassMaps}
+              isVisible={isVisible}
+            />
+          ) : station.id === 'about' ? (
+            <CodexArtifact
+              hovered={hovered}
+              active={active}
+              oakMaps={oakMaps}
+              brassMaps={brassMaps}
+              ironMaps={ironMaps}
+            />
+          ) : station.id === 'skills' ? (
+            <ProcessorModuleArtifact
+              hovered={hovered}
+              active={active}
+              ironMaps={ironMaps}
+              brassMaps={brassMaps}
+            />
+          ) : (
+            <DispatchKeyArtifact
+              hovered={hovered}
+              active={active}
+              ironMaps={ironMaps}
+              brassMaps={brassMaps}
+              isVisible={isVisible}
+            />
+          )}
         </group>
       </Float>
 
@@ -559,22 +708,18 @@ function SanctuaryPedestal({ station, phase, active, showLabel, onActivate, shar
         onPointerOut={() => setHovered(false)}
         onClick={(e) => (stopEvent(e), onActivate?.(station.id))}
       >
-        {/* Broad stepped base */}
         <mesh position={[0, -1.36, 0]} receiveShadow castShadow>
           <boxGeometry args={[1.08, 0.22, 1.08]} />
           <meshStandardMaterial {...darkStoneMaps} color="#726c66" roughness={0.86} />
         </mesh>
-        {/* Chamfered octagonal stone shaft */}
         <mesh position={[0, -0.72, 0]} receiveShadow castShadow>
           <cylinderGeometry args={[0.38, 0.45, 1.12, 8]} />
           <meshStandardMaterial {...darkStoneMaps} color="#867f78" roughness={0.84} />
         </mesh>
-        {/* Honed marble plinth top */}
         <mesh position={[0, -0.09, 0]} receiveShadow castShadow>
           <boxGeometry args={[0.92, 0.14, 0.92]} />
           <meshStandardMaterial {...marbleMaps} color="#d4ccc2" roughness={0.65} metalness={0.1} />
         </mesh>
-        {/* Aged brass trim collar */}
         <mesh position={[0, -0.17, 0]}>
           <boxGeometry args={[0.84, 0.035, 0.84]} />
           <meshStandardMaterial
@@ -586,7 +731,6 @@ function SanctuaryPedestal({ station, phase, active, showLabel, onActivate, shar
             roughness={0.42}
           />
         </mesh>
-        {/* Front engraved museum brass plaque with iron bevel */}
         <mesh position={[0, -0.64, 0.405]}>
           <boxGeometry args={[0.46, 0.21, 0.018]} />
           <meshStandardMaterial {...ironMaps} color="#4d525c" metalness={0.86} roughness={0.46} />
@@ -604,10 +748,10 @@ function SanctuaryPedestal({ station, phase, active, showLabel, onActivate, shar
         </mesh>
       </group>
 
-      {/* Architectural plaque label (mounted only after leaving courtyard; hidden when modal is open) */}
+      {/* Architectural plaque label (mounted only inside; hidden when modal is open) */}
       {phase !== 'outside' ? (
         <Html
-          position={[0, 1.05, 0]}
+          position={[0, 1.06, 0]}
           center
           distanceFactor={8}
           zIndexRange={[10, 0]}
@@ -680,22 +824,28 @@ export default function InsideScene({ transitionRef }) {
   const { phase, activePanel } = useExperience()
   const visible = phase !== 'outside'
 
+  // Smoothly damped camera & lookAt targets so pedestal focus transitions never snap
+  const lookTargetRef = useRef(new THREE.Vector3(0, 1.6, -5.8))
+  const desiredLookRef = useRef(new THREE.Vector3(0, 1.6, -5.8))
+
   useFrame((state, dt) => {
     if (phase !== 'inside') return
     const safeDt = Math.min(dt, 0.05)
 
     const focused = SANCTUARY_STATIONS.find((s) => s.id === activePanel)
-    const targetX = (focused ? focused.position[0] * 0.24 : 0) + state.pointer.x * 0.4
-    const targetY = 1.98 + state.pointer.y * 0.2
-    const targetZ = focused ? -1.3 : -0.4
+    const targetX = (focused ? focused.position[0] * 0.24 : 0) + state.pointer.x * 0.36
+    const targetY = 1.98 + state.pointer.y * 0.18
+    const targetZ = focused ? -1.25 : -0.4
 
-    const smooth = 1 - Math.exp(-safeDt * 3.5)
-    state.camera.position.x = THREE.MathUtils.lerp(state.camera.position.x, targetX, smooth)
-    state.camera.position.y = THREE.MathUtils.lerp(state.camera.position.y, targetY, smooth)
-    state.camera.position.z = THREE.MathUtils.lerp(state.camera.position.z, targetZ, smooth)
+    state.camera.position.x = THREE.MathUtils.damp(state.camera.position.x, targetX, 4.2, safeDt)
+    state.camera.position.y = THREE.MathUtils.damp(state.camera.position.y, targetY, 4.2, safeDt)
+    state.camera.position.z = THREE.MathUtils.damp(state.camera.position.z, targetZ, 4.2, safeDt)
 
-    const lookX = focused ? focused.position[0] * 0.32 : 0
-    state.camera.lookAt(lookX, 1.6, -5.8)
+    desiredLookRef.current.set(focused ? focused.position[0] * 0.32 : 0, 1.6, -5.8)
+    lookTargetRef.current.x = THREE.MathUtils.damp(lookTargetRef.current.x, desiredLookRef.current.x, 4.5, safeDt)
+    lookTargetRef.current.y = THREE.MathUtils.damp(lookTargetRef.current.y, desiredLookRef.current.y, 4.5, safeDt)
+    lookTargetRef.current.z = THREE.MathUtils.damp(lookTargetRef.current.z, desiredLookRef.current.z, 4.5, safeDt)
+    state.camera.lookAt(lookTargetRef.current)
   })
 
   return (

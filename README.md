@@ -8,11 +8,11 @@ Visitors approach a moonlit Gothic cathedral (`public/model.glb`) across a textu
 
 - **Textured Gothic Cathedral & Courtyard (`OutsideScene.jsx`)**: Custom seamless PBR textures (`stone_wall`, `dark_stone`, `slate_roof`, `cobblestone`, `oak_wood`, `wrought_iron`, `aged_brass`, `stained_glass`, and `moon_albedo`) with world-scale tangent-aligned UV projection on `model.glb` so stone masonry and roof shingles never stretch across non-uniform meshes.
 - **Seamless Threshold Transition (`Experience.jsx`)**: Unified `ACESFilmicToneMapping` exposure, fog, and background interpolation across exterior and interior realms, with offline procedural IBL (`<Lightformer>`).
-- **Grand Sanctuary (`InsideScene.jsx`)**: Honed Nero Marquina marble floor with inlaid brass compass rings, leaded stained-glass rose window with wrought-iron tracery, and four custom 3D artifacts (Armillary Orrery, Brass-Bound Codex, Interlocking Planetary Gears, and Beacon Lantern) on stepped stone-and-marble pedestals.
+- **Grand Sanctuary (`InsideScene.jsx`)**: Honed Nero Marquina marble floor with inlaid brass compass rings, leaded stained-glass rose window with wrought-iron tracery, and four purpose-built 3D artifacts on stepped stone-and-marble pedestals: a live-updating rectangular `0`/`1` binary matrix plate (**Projects**), an illuminated oak-and-parchment engineer codex (**About**), a gold-traced silicon processor module (**Skills**), and a pulsing brass telegraph dispatch terminal (**Contact**).
 - **Full Portfolio Showcase (`PortfolioOverlay.jsx` & `portfolioData.js`)**:
-  - **Projects**: Neutrino ADAS & Asterisk, Irige Game Engine, SkyTrace, Knights-Agent, jovani-Card & Security/RE Suite, and ITAS / SmartHCM / PlayLy.
+  - **Projects**: Neutrino ADAS & Asterisk, Irige Game Engine, jovani-Card (AegisCard v2.0), SkyTrace, Systems & RE Tooling Suite, Knights-Agent & springforge, ITAS & SmartHCM, and Wraith_Run & PlayLy.
   - **About**, **Skills**, and **Contact** panels with keyboard shortcuts (`1`–`4`, `Esc`), direct GitHub/LinkedIn/X/Email links, and a quick-note clipboard/email composer.
-- **Tab-Aware Spatial Soundscape (`public/audio/` & `useAudio.js`)**: Autoplay-safe ambient wind, cathedral night drone, gate creak, entry chime, and sanctuary pad that automatically mute, pause, and suspend the Web Audio context whenever you switch away from the browser tab (`visibilitychange` / `pagehide` / `freeze`) and resume cleanly when returning.
+- **Pipe Organ Spatial Soundscape (`public/audio/` & `useAudio.js`)**: Courtyard night wind and stone-muffled cathedral pipe organ crossfading into a full stereo Gothic pipe organ chorale inside the Sanctuary (with bronze bell resolution chime and heavy oak gate foley), strictly gated to pause/suspend whenever you leave the browser tab (`visibilitychange` / `pagehide` / `freeze`).
 
 ## Controls
 
@@ -31,10 +31,12 @@ npm install
 npm run dev
 ```
 
-### Production Build & Lint
+### Production Build, Lint & Vercel Deployment
 
 ```bash
 npm run lint
 npm run build
 npm run preview
 ```
+
+Configured for zero-config **Vercel** static Vite deployment via `vercel.json` (SPA rewrite + immutable caching for `/assets/`, `/textures/`, `/audio/`, and `/model.glb`).

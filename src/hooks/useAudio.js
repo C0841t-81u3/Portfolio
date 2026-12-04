@@ -249,8 +249,9 @@ export default function useAudio({ muted } = {}) {
       setGateProximity(t) {
         if (!canPlay()) return
         const k = clamp01(t)
-        sounds.whispers.volume(0.08 + 0.22 * k)
-        sounds.outside.volume(0.2 + 0.18 * k)
+        // Distant stone-muffled pipe organ grows warmer as you approach the oak gates
+        sounds.whispers.volume(0.06 + 0.22 * k)
+        sounds.outside.volume(0.24 - 0.06 * k)
       },
       crossfadeOutsideToInside(t) {
         desiredModeRef.current = 'transition'
@@ -261,9 +262,9 @@ export default function useAudio({ muted } = {}) {
           ensurePlay(sounds.whispers)
           ensurePlay(sounds.inside)
         }
-        sounds.outside.volume((1 - k) * 0.3)
-        sounds.whispers.volume((1 - k) * 0.18)
-        sounds.inside.volume(k * 0.35)
+        sounds.outside.volume((1 - k) * 0.22)
+        sounds.whispers.volume((1 - k) * 0.26)
+        sounds.inside.volume(k * 0.36)
       },
     }
   }, [sounds])

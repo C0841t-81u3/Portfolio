@@ -127,10 +127,12 @@ function ExperienceCanvas() {
             <SceneAtmosphere transitionRef={transitionRef} glRef={glRef} />
             <Suspense fallback={null}>
               <OutsideScene transitionRef={transitionRef} />
-              <InsideScene transitionRef={transitionRef} />
-              <Preload all />
             </Suspense>
           </ScrollControls>
+          <Suspense fallback={null}>
+            <InsideScene transitionRef={transitionRef} />
+            <Preload all />
+          </Suspense>
 
           <EffectComposer multisampling={0}>
             <Bloom

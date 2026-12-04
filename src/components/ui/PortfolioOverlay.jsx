@@ -46,7 +46,7 @@ function ProjectsPanel() {
   return (
     <div className="grid gap-5 lg:grid-cols-[270px_1fr]">
       {/* Project Selector List */}
-      <div className="flex flex-col gap-2">
+      <div className="portfolio-scroll flex flex-col gap-2 lg:max-h-[54dvh] lg:overflow-y-auto lg:pr-1">
         {PROJECTS.map((project, idx) => {
           const active = project.id === selected.id
           return (
@@ -312,7 +312,7 @@ const PANEL_META = {
   projects: {
     eyebrow: 'Selected Engineering Work',
     title: 'Flagship Projects',
-    subtitle: 'QNX RTOS, custom 3D engines, NASA Space Apps, security tooling, and full-stack systems',
+    subtitle: 'QNX 8.0 RTOS, Rust/C++20 3D engines, P-384 Java Card RFID, NASA SPHEREx, and RE tooling',
   },
   about: {
     eyebrow: 'Engineer Profile',
