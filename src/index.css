@@ -1,11 +1,56 @@
 @import "tailwindcss";
 
+@theme {
+  --font-serif: "Cinzel", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
 html,
 body,
 #root {
   height: 100%;
+  background-color: #0b0e16;
 }
 
 body {
   margin: 0;
+  overflow: hidden;
+  font-family: var(--font-sans);
+}
+
+/* Hide Drei ScrollControls' native scrollbar so the 3D viewport stays clean */
+.hide-scrollbars,
+.hide-scrollbars * {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.hide-scrollbars *::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Subtle dark obsidian scrollbar for inner portfolio panels */
+.portfolio-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(200, 164, 100, 0.35) transparent;
+}
+
+.portfolio-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.portfolio-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.portfolio-scroll::-webkit-scrollbar-thumb {
+  background: rgba(200, 164, 100, 0.32);
+  border-radius: 9999px;
+}
+
+.portfolio-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(200, 164, 100, 0.55);
 }

@@ -1,0 +1,233 @@
+export const PROFILE = {
+  name: 'Abel Alemayehu',
+  handle: 'C0841t-81u3',
+  role: 'Low-Level Systems, 3D Graphics & Security Engineer',
+  institution: "St. Mary's University — B.Sc. Computer Science",
+  location: 'Addis Ababa, Ethiopia',
+  tagline:
+    'Engineering deterministic RTOS pipelines, custom C++20/Rust 3D engines, reverse-engineering tools, and full-stack platforms.',
+  bio: [
+    "I'm a Computer Science student and systems programmer in Addis Ababa focused on software that runs close to the metal—spanning deterministic QNX Neutrino 8.0 real-time pipelines, C++20/Rust 3D rendering engines, and hardware-adjacent security tooling.",
+    'Alongside low-level systems and reverse engineering with IDA Pro, Ghidra, and Java Card RFID applets, I build scientific visualizers and production full-stack platforms designed to remain fast and reliable on constrained hardware.',
+  ],
+  highlights: [
+    { label: 'Core Focus', value: 'RTOS, 3D Engines & Security RE' },
+    { label: 'Primary Languages', value: 'C / C++20, Rust, Java, Python, TS' },
+    { label: 'Base', value: 'Addis Ababa, Ethiopia' },
+    { label: 'Education', value: "St. Mary's University (CS)" },
+  ],
+  links: {
+    githubPrimary: 'https://github.com/C0841t-81u3',
+    portfolioRepo: 'https://github.com/C0841t-81u3/Portfolio',
+    email: 'abelalex2098@gmail.com',
+    linkedin: 'https://www.linkedin.com/in/abel-alemayehu-a0681a3a2/',
+    twitter: 'https://x.com/aethele87',
+  },
+}
+
+export const PROJECTS = [
+  {
+    id: 'neutrino-adas',
+    title: 'Neutrino ADAS & Asterisk',
+    subtitle: 'QNX 8.0 Neutrino RTOS Autonomous OS & Rust Bevy 3D Simulator',
+    category: 'Embedded & RTOS',
+    year: '2026',
+    accent: '#c8a464',
+    summary:
+      'A 4-process memory-isolated autonomous driving operating system on QNX 8.0 Neutrino RTOS paired over CRC-32 TCP with Asterisk, a closed-loop Rust/Bevy 3D driving simulator.',
+    highlights: [
+      '4 priority-scheduled C++ SCHED_FIFO processes (Safety Supervisor with live crash recovery, Perception, Control, Gateway) linked via native MsgSend/MsgReceive/MsgReply IPC.',
+      'Deterministic packed binary wire protocol (ADSB/ADSR) with IEEE 802.3 CRC-32 integrity checks and microsecond RTT telemetry.',
+      'On-RTOS 180-ray 360° LiDAR clustering, 32-track Kalman object tracking, Ackermann feedforward Stanley steering, IDM ACC, and AEB/BSM safety logic.',
+      'Asterisk simulator in Rust + Bevy 0.15 supporting Waymo ScenarioNet, 10+ km procedural maps, and A* routing at 50–60 FPS on Intel HD Graphics 520.',
+    ],
+    stack: ['QNX 8.0 RTOS', 'C++', 'Rust', 'Bevy 0.15', 'IPC / CRC-32', 'Kalman Filter'],
+    repoUrl: 'https://github.com/C0841t-81u3/neutrino-adas',
+    repoLabel: 'neutrino-adas',
+    secondaryUrl: 'https://github.com/C0841t-81u3/asterisk',
+    secondaryLabel: 'asterisk sim',
+  },
+  {
+    id: 'irige-engine',
+    title: 'Irige Game Engine',
+    subtitle: 'Scalable Multi-Language 3D Engine (C++20 / C11 ABI / Rust)',
+    category: '3D Graphics & Engine',
+    year: '2026',
+    accent: '#d4a656',
+    summary:
+      'A custom high-performance 3D game engine built from scratch for low RAM/CPU overhead across integrated GPUs and high-end hardware.',
+    highlights: [
+      'Hybrid architecture uniting a C++20 OpenGL renderer & scene graph, a zero-overhead C11 ABI boundary, and a memory-safe Rust SoA ECS staticlib.',
+      'Zero-allocation steady-state frame loop (LinearArena), 60 Hz fixed-timestep simulation, and 10,000+ instanced entities via glMultiDrawElementsIndirect.',
+      'OpenGL 4.5 Core DSA renderer with Cook-Torrance PBR lighting, ACES tone mapping, texel-snapped 3×3 PCF soft shadows, and glTF 2.0 PBR import.',
+      'Built-in Dear ImGui editor with Play/Stop scene snapshots, procedural terrain, Asset Browser, and hot-reloadable native Rust/C++ scripts verified under ASan + UBSan.',
+    ],
+    stack: ['C++20', 'Rust', 'C11 ABI', 'OpenGL 4.5 DSA', 'glTF 2.0', 'Dear ImGui'],
+    repoUrl: 'https://github.com/C0841t-81u3/Irige-Game-Engine',
+    repoLabel: 'Irige-Game-Engine',
+  },
+  {
+    id: 'skytrace',
+    title: 'SkyTrace',
+    subtitle: '2026 NASA Space Apps Challenge — SPHEREx Blink Comparator',
+    category: 'Space Science & 3D Web',
+    year: '2026',
+    accent: '#7aa7c7',
+    summary:
+      'Full-stack multi-epoch near-infrared sky-patch blink comparator, 102-band SED spectral analyzer, and 3D celestial sphere built for the Planet X & SPHEREx challenge.',
+    highlights: [
+      'Queries NASA/IPAC IRSA SIA2 archives across 102 near-infrared spectral bands with D1–D6 detector coadding and Redis/SQLite caching.',
+      'Generates RGB false-color composites, Epoch N − Epoch 1 difference imaging, and moving-object cross-matching against NASA MOST asteroid catalogs.',
+      'Integrates Aladin Lite v3 Gaia DR3 / unWISE sky overlays alongside an interactive Three.js 3D Celestial Sphere mode.',
+      'Pre-loaded with 5 benchmark astronomical targets including Barnard’s Star, Epsilon Indi B, and WISE 0855.',
+    ],
+    stack: ['Next.js', 'TypeScript', 'Three.js', 'FastAPI', 'Astropy', 'Redis / SQLite'],
+    repoUrl: 'https://github.com/C0841t-81u3/skytrace',
+    repoLabel: 'skytrace',
+  },
+  {
+    id: 'knights-agent',
+    title: 'Knights-Agent',
+    subtitle: 'Multi-Agent Autonomous Engineering Harness (FastAPI & CLI)',
+    category: 'AI Systems & Tooling',
+    year: '2026',
+    accent: '#b59a7b',
+    summary:
+      'Self-hostable FastAPI & CLI AI coding meta-agent orchestrating 8 specialist sub-agents, persistent memory, and eval harnesses in a sandboxed plan–code–execute–evaluate loop.',
+    highlights: [
+      'Dynamic multi-model routing via OpenRouter across specialized planner, implementer, verifier, and memory agents.',
+      'Sandboxed execution loop with automated test/lint evaluation and structured patch verification.',
+      'Designed for repeatable repository-scale engineering tasks via both interactive CLI and API endpoints.',
+    ],
+    stack: ['Python', 'FastAPI', 'CLI Tooling', 'Multi-Agent Orchestration', 'Sandboxing'],
+    repoUrl: 'https://github.com/C0841t-81u3/Knights-Agent',
+    repoLabel: 'Knights-Agent',
+  },
+  {
+    id: 'jovani-card',
+    title: 'jovani-Card & Security Suite',
+    subtitle: 'Java Card RFID Smartcard Applets & Native Binary/RE Tools',
+    category: 'Security & Reverse Engineering',
+    year: '2026',
+    accent: '#9ca88f',
+    summary:
+      'Hardware-security and binary inspection toolkit covering Java Card RFID applets plus native C++/Rust/Qt/ImGui reverse-engineering and Linux diagnostic utilities.',
+    highlights: [
+      'jovani-Card: Security-focused Java Card applet architecture for RFID smartcards targeting enterprise physical & identity access.',
+      'Binary & Disassembly Tools: binscope (ELF/PE static analyzer), disasm-view (Capstone x86/x64/ARM/ARM64 CFG disassembler), and hexlens-cpp.',
+      'System & Crypto Utilities: fileseal (SHA-256 + AES-256-CBC via OpenSSL), packetlens (libpcap analyzer), proctrace, syswatch, and vmforge (QEMU).',
+    ],
+    stack: ['Java Card / RFID', 'C++ / ImGui', 'Capstone', 'OpenSSL', 'libpcap', 'IDA / Ghidra'],
+    repoUrl: 'https://github.com/C0841t-81u3/jovani-Card',
+    repoLabel: 'jovani-Card',
+    secondaryUrl: 'https://github.com/C0841t-81u3/disasm-view',
+    secondaryLabel: 'disasm-view',
+  },
+  {
+    id: 'itas-lms',
+    title: 'ITAS & Enterprise Platforms',
+    subtitle: 'Taxpayer Education LMS (Ministry of Revenue) & SmartHCM',
+    category: 'Full-Stack & Microservices',
+    year: '2026',
+    accent: '#c28b6b',
+    summary:
+      'Production-grade institutional platforms spanning 7 Spring Boot 3 microservices, Django REST, PostgreSQL/Flyway, and Next.js TypeScript frontends.',
+    highlights: [
+      'ITAS: 7 Spring Boot 3 microservices + Next.js TypeScript + PostgreSQL/Flyway with QR-verified PDF certificates, webinars, and AI search.',
+      'SmartHCM: Workforce analytics, Ethiopian progressive income tax/pension payroll, and automated ReportLab PDF contracts/payslips.',
+      'PlayLy (<db-player>): Embeddable accessible learning video player with dual-engine Ethiopian Sign Language (EthSL) kinematic rendering and Braille export.',
+    ],
+    stack: ['Java / Spring Boot 3', 'Next.js', 'TypeScript', 'PostgreSQL / Flyway', 'Django'],
+    repoUrl: 'https://github.com/C0841t-81u3/ITAS',
+    repoLabel: 'ITAS',
+    secondaryUrl: 'https://github.com/C0841t-81u3/SmartHCM',
+    secondaryLabel: 'SmartHCM',
+  },
+]
+
+export const SKILL_GROUPS = [
+  {
+    title: 'Systems, Hardware & RTOS',
+    accent: '#c8a464',
+    skills: [
+      'C / C++20',
+      'Rust',
+      'C11 ABI / FFI',
+      'QNX 8.0 Neutrino RTOS',
+      'POSIX IPC & Binary Protocols',
+      'x86_64 & ARM Assembly',
+      'CMake, Cargo & ASan/UBSan',
+    ],
+  },
+  {
+    title: '3D Graphics & Game Engines',
+    accent: '#d4a656',
+    skills: [
+      'OpenGL 4.5 Core DSA',
+      'GLSL Shaders & PBR',
+      'Three.js / React Three Fiber',
+      'glTF 2.0 Asset Pipelines',
+      'Bevy 0.15 & Godot 4 (.NET/Jolt)',
+      'Dear ImGui & GSAP',
+    ],
+  },
+  {
+    title: 'Security & Reverse Engineering',
+    accent: '#9ca88f',
+    skills: [
+      'IDA Pro & Ghidra',
+      'Capstone Disassembly (ELF/PE)',
+      'Java Card & RFID Applets',
+      'OpenSSL (AES-256 / SHA-256)',
+      'libpcap Packet Analysis',
+      'Linux /proc & QEMU Tooling',
+    ],
+  },
+  {
+    title: 'Full-Stack & Scientific Web',
+    accent: '#7aa7c7',
+    skills: [
+      'TypeScript & Next.js',
+      'React 19 & Tailwind CSS',
+      'Python / FastAPI / Django',
+      'Java 25 / Spring Boot 3',
+      'PostgreSQL, Redis & SQLite',
+      'Astropy & Web Audio API',
+    ],
+  },
+]
+
+export const SANCTUARY_STATIONS = [
+  {
+    id: 'projects',
+    label: 'Projects',
+    subtitle: 'Flagship Builds',
+    shortcut: '1',
+    position: [-3.35, 1.48, -5.1],
+    color: '#c8a464',
+  },
+  {
+    id: 'about',
+    label: 'About',
+    subtitle: 'Engineer Profile',
+    shortcut: '2',
+    position: [-1.12, 1.44, -5.75],
+    color: '#9ca88f',
+  },
+  {
+    id: 'skills',
+    label: 'Skills',
+    subtitle: 'Technical Stack',
+    shortcut: '3',
+    position: [1.12, 1.44, -5.75],
+    color: '#d4a656',
+  },
+  {
+    id: 'contact',
+    label: 'Contact',
+    subtitle: 'Links & Inquiry',
+    shortcut: '4',
+    position: [3.35, 1.48, -5.1],
+    color: '#c28b6b',
+  },
+]

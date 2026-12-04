@@ -1,381 +1,765 @@
-import {
-  Sparkles,
-  Environment,
-  useGLTF,
-  useKeyboardControls,
-  useScroll,
-} from '@react-three/drei'
+import { useGLTF, useKeyboardControls, useScroll, useTexture } from '@react-three/drei'
 import { useFrame, useThree } from '@react-three/fiber'
 import gsap from 'gsap'
-import { Suspense, useEffect, useMemo, useRef } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import useAudio from '../hooks/useAudio.js'
-import { useExperience } from '../state/experienceStore.jsx'
+import { useExperience } from '../state/experienceContext.js'
+import { cursorPointer, stopEvent } from '../utils/interaction.js'
+import { applyWorldScaleUVs, usePbrTextureSet } from '../utils/textures.js'
 
-const GATE_Z = 0.2
+// Castle model has Gatehouse front face at local z = 18.2.
+// With CASTLE_SCALE = 0.75 and CASTLE_POS = [0, 0, -14.75],
+// Gatehouse front sits at world z = -1.10.
+const CASTLE_SCALE = 0.75
+const CASTLE_POS = [0, 0, -14.75]
+const GATE_Z = -0.94
 
-function WetGround({ transition }) {
-  const mat = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: new THREE.Color('#0b0d14'),
-        roughness: 0.08,
-        metalness: 0.2,
-      }),
-    [],
-  )
-
-  useFrame(() => {
-    mat.roughness = 0.08 + transition.current * 0.28
-    mat.metalness = 0.22 - transition.current * 0.12
-    mat.color.lerpColors(
-      new THREE.Color('#0b0d14'),
-      new THREE.Color('#f7f0dc'),
-      transition.current * 0.55,
-    )
-  })
-
-  return (
-    <mesh rotation-x={-Math.PI / 2} receiveShadow>
-      <planeGeometry args={[80, 80, 1, 1]} />
-      <primitive object={mat} attach="material" />
-    </mesh>
-  )
+function seededRandom(seed) {
+  let s = seed >>> 0
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0
+    return s / 4294967296
+  }
 }
 
-function SimpleGate({ onOpen, transition }) {
-  const left = useRef()
-  const right = useRef()
-  const opened = useRef(false)
+/** Crisp pinpoint night sky starfield and textured lunar disc (no square sprite confetti). */
+function MoonlitSky() {
+  const moonTex = useTexture('/textures/moon_albedo.webp')
+  const moonMap = useMemo(() => {
+    const t = moonTex.clone()
+    t.colorSpace = THREE.SRGBColorSpace
+    t.needsUpdate = true
+    return t
+  }, [moonTex])
 
-  useEffect(() => {
-    if (!left.current || !right.current) return
-    left.current.rotation.y = 0
-    right.current.rotation.y = 0
+  const haloTex = useMemo(() => {
+    const size = 256
+    const canvas = document.createElement('canvas')
+    canvas.width = size
+    canvas.height = size
+    const ctx = canvas.getContext('2d')
+    const img = ctx.createImageData(size, size)
+    const half = size / 2
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const dx = (x - half) / half
+        const dy = (y - half) / half
+        const dist = Math.sqrt(dx * dx + dy * dy)
+        const falloff = Math.max(0, 1 - dist / 0.92)
+        const alpha = Math.pow(falloff, 3.5) * 0.32
+        const idx = (y * size + x) * 4
+        img.data[idx] = 205
+        img.data[idx + 1] = 220
+        img.data[idx + 2] = 248
+        img.data[idx + 3] = Math.round(alpha * 255)
+      }
+    }
+    ctx.putImageData(img, 0, 0)
+    const tex = new THREE.CanvasTexture(canvas)
+    tex.colorSpace = THREE.SRGBColorSpace
+    return tex
   }, [])
 
-  useFrame(() => {
-    // Slight magical light leak while transitioning
-    const k = transition.current
-    if (left.current) left.current.material.emissiveIntensity = 0.02 + 0.1 * k
-    if (right.current) right.current.material.emissiveIntensity = 0.02 + 0.1 * k
-  })
+  const starGeo = useMemo(() => {
+    const rand = seededRandom(202612)
+    const count = 420
+    const positions = new Float32Array(count * 3)
+    const colors = new Float32Array(count * 3)
+    for (let i = 0; i < count; i++) {
+      const theta = rand() * Math.PI * 2
+      const phi = Math.acos(0.12 + rand() * 0.86) // upper hemisphere
+      const r = 72 + rand() * 18
+      positions[i * 3] = r * Math.sin(phi) * Math.cos(theta)
+      positions[i * 3 + 1] = r * Math.cos(phi)
+      positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta)
 
-  const open = () => {
-    if (opened.current) return
-    opened.current = true
-    onOpen?.()
-    gsap.to(left.current.rotation, { y: Math.PI / 2.4, duration: 2.6, ease: 'power2.out' })
-    gsap.to(right.current.rotation, { y: -Math.PI / 2.4, duration: 2.6, ease: 'power2.out' })
-  }
+      const tint = rand()
+      const c = tint > 0.75 ? [0.82, 0.88, 1.0] : tint > 0.45 ? [0.98, 0.94, 0.86] : [0.9, 0.92, 0.96]
+      const lum = 0.55 + rand() * 0.45
+      colors[i * 3] = c[0] * lum
+      colors[i * 3 + 1] = c[1] * lum
+      colors[i * 3 + 2] = c[2] * lum
+    }
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+    return geo
+  }, [])
 
   return (
-    <group position={[0, 1.35, GATE_Z]}>
-      <mesh position={[-1.05, 0, 0]} castShadow ref={left} onClick={open}>
-        <boxGeometry args={[1.0, 2.7, 0.12]} />
-        <meshStandardMaterial color="#20212a" roughness={0.85} metalness={0.1} emissive="#6b4cff" emissiveIntensity={0.02} />
-      </mesh>
-      <mesh position={[1.05, 0, 0]} castShadow ref={right} onClick={open}>
-        <boxGeometry args={[1.0, 2.7, 0.12]} />
-        <meshStandardMaterial color="#20212a" roughness={0.85} metalness={0.1} emissive="#6b4cff" emissiveIntensity={0.02} />
-      </mesh>
-      <mesh position={[0, 0, -0.18]} receiveShadow>
-        <boxGeometry args={[2.35, 2.9, 0.16]} />
-        <meshStandardMaterial color="#12131a" roughness={0.95} metalness={0.05} />
-      </mesh>
+    <group>
+      <points geometry={starGeo} frustumCulled={false}>
+        <pointsMaterial
+          size={0.22}
+          sizeAttenuation
+          vertexColors
+          transparent
+          opacity={0.85}
+          depthWrite={false}
+          fog={false}
+        />
+      </points>
+
+      {/* Textured Moon in upper-left background */}
+      <group position={[-19, 25, -52]}>
+        <mesh>
+          <sphereGeometry args={[2.5, 32, 32]} />
+          <meshStandardMaterial
+            map={moonMap}
+            emissiveMap={moonMap}
+            emissive="#dce6f7"
+            emissiveIntensity={0.85}
+            roughness={0.9}
+            metalness={0.0}
+            fog={false}
+          />
+        </mesh>
+        {/* Soft atmospheric lunar halo */}
+        <sprite position={[0, 0, -0.5]} scale={[14, 14, 1]}>
+          <spriteMaterial
+            map={haloTex}
+            transparent
+            depthWrite={false}
+            fog={false}
+            blending={THREE.AdditiveBlending}
+          />
+        </sprite>
+      </group>
     </group>
   )
 }
 
-function PlayerRig({ transition, gateOpenRef, onGateOpen }) {
-  const { camera } = useThree()
-  const [, get] = useKeyboardControls()
-  const vel = useRef(new THREE.Vector3())
-  const t = useRef(0)
+/** Textured cobblestone courtyard, dressed-stone causeway, and flanking iron fire braziers. */
+function CourtyardGround({ transitionRef }) {
+  const cobbleMaps = usePbrTextureSet('cobblestone', [26, 26])
+  const pathMaps = usePbrTextureSet('dark_stone', [1.4, 9.5])
+  const curbMaps = usePbrTextureSet('stone_wall', [1.0, 9.5])
+  const ironMaps = usePbrTextureSet('wrought_iron', [1, 1])
 
-  useFrame((state, dt) => {
-    t.current += dt
+  const groundMatRef = useRef()
+  const flameRefs = useRef([])
 
-    const { forward, backward, left, right, sprint } = get()
-    const speed = (sprint ? 4.3 : 2.6) * (transition.current < 0.8 ? 1 : 0.55)
-
-    const dir = new THREE.Vector3(
-      (right ? 1 : 0) - (left ? 1 : 0),
-      0,
-      (backward ? 1 : 0) - (forward ? 1 : 0),
-    )
-
-    if (dir.lengthSq() > 0) dir.normalize()
-    // World-space move (keep simple and stable)
-    vel.current.lerp(dir.multiplyScalar(speed), 1 - Math.exp(-dt * 10))
-    camera.position.x += vel.current.x * dt
-    camera.position.z += vel.current.z * dt
-
-    // Clamp to a simple play area
-    camera.position.x = THREE.MathUtils.clamp(camera.position.x, -6, 6)
-    camera.position.z = THREE.MathUtils.clamp(camera.position.z, -14, 10)
-
-    // Camera sway
-    const sway = Math.sin(t.current * 6.0) * 0.012
-    camera.position.y = 1.65 + sway
-
-    // Approach gate trigger
-    const gatePos = new THREE.Vector3(0, 1.35, GATE_Z)
-    const d = camera.position.distanceTo(gatePos)
-    const proximity = THREE.MathUtils.clamp(1 - d / 6.0, 0, 1)
-
-    if (!gateOpenRef.current && d < 2.4) {
-      gateOpenRef.current = true
-      onGateOpen?.()
+  useFrame((state) => {
+    const k = transitionRef.current
+    if (groundMatRef.current) {
+      groundMatRef.current.roughness = 0.86 + k * 0.1
     }
-
-    // Cross threshold: entering the castle
-    if (gateOpenRef.current && transition.current < 1 && camera.position.z < -0.1) {
-      // as you "cross" inward, start the transition.
-      transition.current = Math.min(1, transition.current + dt * 0.35)
-    }
-
+    const t = state.clock.getElapsedTime()
+    flameRefs.current.forEach((f, idx) => {
+      if (!f) return
+      const flicker = 0.92 + 0.12 * Math.sin(t * 7.5 + idx * 2.1) + 0.06 * Math.cos(t * 13.0 + idx)
+      f.scale.set(1, flicker, 1)
+    })
   })
 
-  return null
+  const brazierZPositions = [1.8, 7.2, 13.2]
+
+  return (
+    <group>
+      {/* Main cobblestone courtyard */}
+      <mesh rotation-x={-Math.PI / 2} position={[0, -0.02, 0]} receiveShadow>
+        <planeGeometry args={[120, 120]} />
+        <meshStandardMaterial
+          ref={groundMatRef}
+          {...cobbleMaps}
+          normalScale={new THREE.Vector2(1.15, 1.15)}
+          color="#a8b0bf"
+          roughness={0.86}
+          metalness={0.08}
+        />
+      </mesh>
+
+      {/* Dressed stone causeway leading to the castle gate */}
+      <mesh position={[0, 0.015, 12.2]} receiveShadow castShadow>
+        <boxGeometry args={[3.4, 0.06, 27.5]} />
+        <meshStandardMaterial
+          {...pathMaps}
+          normalScale={new THREE.Vector2(1.0, 1.0)}
+          color="#b7beca"
+          roughness={0.82}
+          metalness={0.06}
+        />
+      </mesh>
+
+      {/* Raised stone curbs along the approach */}
+      {[-1.84, 1.84].map((x, idx) => (
+        <mesh key={idx} position={[x, 0.065, 12.2]} receiveShadow castShadow>
+          <boxGeometry args={[0.28, 0.14, 27.6]} />
+          <meshStandardMaterial
+            {...curbMaps}
+            normalScale={new THREE.Vector2(0.9, 0.9)}
+            color="#c3c8d2"
+            roughness={0.88}
+            metalness={0.04}
+          />
+        </mesh>
+      ))}
+
+      {/* Stone plinths & wrought-iron fire braziers lining the approach */}
+      {brazierZPositions.map((zPos, rowIdx) =>
+        [-2.25, 2.25].map((xPos, colIdx) => {
+          const i = rowIdx * 2 + colIdx
+          return (
+            <group key={`${zPos}-${xPos}`} position={[xPos, 0, zPos]}>
+              {/* Stone plinth */}
+              <mesh position={[0, 0.48, 0]} castShadow receiveShadow>
+                <boxGeometry args={[0.52, 0.96, 0.52]} />
+                <meshStandardMaterial {...curbMaps} color="#9aa1af" roughness={0.86} />
+              </mesh>
+              <mesh position={[0, 0.99, 0]} castShadow receiveShadow>
+                <boxGeometry args={[0.62, 0.1, 0.62]} />
+                <meshStandardMaterial {...pathMaps} color="#8a92a1" roughness={0.78} />
+              </mesh>
+              {/* Iron brazier bowl */}
+              <mesh position={[0, 1.15, 0]} castShadow>
+                <cylinderGeometry args={[0.24, 0.14, 0.22, 8]} />
+                <meshStandardMaterial {...ironMaps} color="#6d727c" metalness={0.82} roughness={0.55} />
+              </mesh>
+              {/* Ember & Flame core */}
+              <mesh
+                ref={(el) => {
+                  flameRefs.current[i] = el
+                }}
+                position={[0, 1.32, 0]}
+              >
+                <coneGeometry args={[0.13, 0.34, 7]} />
+                <meshStandardMaterial
+                  color="#ffba5c"
+                  emissive="#ff7b1c"
+                  emissiveIntensity={2.1}
+                  roughness={0.4}
+                  toneMapped
+                />
+              </mesh>
+              {rowIdx === 0 ? (
+                <pointLight
+                  position={[0, 1.55, 0]}
+                  color="#ff9e44"
+                  intensity={3.6}
+                  distance={11}
+                  decay={2}
+                />
+              ) : null}
+            </group>
+          )
+        }),
+      )}
+    </group>
+  )
 }
 
-export default function OutsideScene({ transition }) {
-  const { phase, setPhase, muted } = useExperience()
-  const gateOpenRef = useRef(false)
-  const audio = useAudio({ muted })
-  const scroll = useScroll()
+/** Carved stone Gothic archway, double oak-and-iron doors, and recessed sanctuary portal. */
+function CastleGate({ isOpen, onOpen, transitionRef }) {
+  const leftHinge = useRef()
+  const rightHinge = useRef()
+  const portalGlow = useRef()
+  const [hovered, setHovered] = useState(false)
 
-  const fog = useRef()
-  const ambientRef = useRef()
-  const dirRef = useRef()
-  const proximityRef = useRef(0)
-  const openedOnce = useRef(false)
+  const oakMaps = usePbrTextureSet('oak_wood', [1.0, 1.4])
+  const ironMaps = usePbrTextureSet('wrought_iron', [1.5, 1.5])
+  const archStoneMaps = usePbrTextureSet('dark_stone', [1.2, 1.8])
+  const trimStoneMaps = usePbrTextureSet('stone_wall', [1.2, 1.2])
 
   useEffect(() => {
-    audio.setMuted(muted)
-    audio.startOutside()
-  }, [audio, muted])
+    cursorPointer(hovered)
+    return () => cursorPointer(false)
+  }, [hovered])
 
-  const onGateOpen = () => {
-    if (openedOnce.current) return
-    openedOnce.current = true
-    audio.playGate()
-    setPhase('transition')
-  }
-
-  useFrame((state, dt) => {
-    const s = THREE.MathUtils.clamp(scroll?.offset ?? 0, 0, 1)
-    const reveal = THREE.MathUtils.smootherstep(s, 0.0, 1.0)
-
-    // Scroll-driven cinematic push-in (outside intro)
-    if (phase === 'outside') {
-      const z = THREE.MathUtils.lerp(20, 5, reveal)
-      const x = THREE.MathUtils.lerp(0.6, 0, reveal)
-      const y = THREE.MathUtils.lerp(2.15, 1.75, reveal)
-
-      // Smooth easing (frame-based)
-      state.camera.position.z = THREE.MathUtils.lerp(state.camera.position.z, z, 1 - Math.exp(-dt * 3.5))
-      state.camera.position.x = THREE.MathUtils.lerp(state.camera.position.x, x, 1 - Math.exp(-dt * 3.5))
-      state.camera.position.y = THREE.MathUtils.lerp(state.camera.position.y, y, 1 - Math.exp(-dt * 3.5))
-
-      // Slight downward angle toward the gate/castle
-      state.camera.lookAt(0, 1.45, GATE_Z - 5.2)
-
-      // Subtle sway
-      const t = state.clock.getElapsedTime()
-      state.camera.position.x += Math.sin(t * 0.6) * 0.03
-      state.camera.position.y += Math.sin(t * 0.9) * 0.02
+  useEffect(() => {
+    if (isOpen) {
+      if (leftHinge.current) {
+        gsap.to(leftHinge.current.rotation, {
+          y: -Math.PI * 0.58,
+          duration: 1.9,
+          ease: 'power2.inOut',
+        })
+      }
+      if (rightHinge.current) {
+        gsap.to(rightHinge.current.rotation, {
+          y: Math.PI * 0.58,
+          duration: 1.9,
+          ease: 'power2.inOut',
+        })
+      }
+    } else {
+      if (leftHinge.current) {
+        gsap.killTweensOf(leftHinge.current.rotation)
+        leftHinge.current.rotation.y = 0
+      }
+      if (rightHinge.current) {
+        gsap.killTweensOf(rightHinge.current.rotation)
+        rightHinge.current.rotation.y = 0
+      }
     }
+  }, [isOpen])
 
-    // Outside only affects visuals strongly while transition < 1
-    const k = transition.current
+  const triggerOpen = useCallback(() => {
+    if (!isOpen) onOpen?.()
+  }, [isOpen, onOpen])
 
-    // Use the same "scale" as the viewer screenshot.
-    // We keep the lights strong, and reveal via exposure + fog.
-    const amb = THREE.MathUtils.lerp(0.3, 0.5, reveal)
-    const dir = THREE.MathUtils.lerp(2.5, 2.5, reveal)
-    if (ambientRef.current) ambientRef.current.intensity = amb
-    if (dirRef.current) dirRef.current.intensity = dir
-
-    // Fog starts dense, clears slightly as you approach
-    if (fog.current) {
-      const baseNear = THREE.MathUtils.lerp(5, 6.5, reveal)
-      const baseFar = THREE.MathUtils.lerp(25, 34, reveal)
-      fog.current.near = baseNear - k * 2.5
-      fog.current.far = baseFar - k * 6
+  useFrame((state) => {
+    const k = transitionRef.current
+    const pulse = 0.5 + 0.5 * Math.sin(state.clock.getElapsedTime() * 1.8)
+    if (portalGlow.current) {
+      portalGlow.current.material.opacity = 0.25 + pulse * 0.1 + (hovered ? 0.15 : 0) + k * 0.65
     }
-
-    // Audio proximity + crossfade
-    audio.setGateProximity(proximityRef.current)
-    audio.crossfadeOutsideToInside(k)
-
-    if (k >= 0.98 && phase !== 'inside') {
-      setPhase('inside')
-      audio.playEnter()
-      audio.startInside()
-    }
-
-    // Background grade (viewer bgColor)
-    state.scene.background = new THREE.Color('#191919')
   })
 
-  // Scene is "active" when not fully inside.
-  const visible = phase !== 'inside'
+  const renderDoorLeaf = (side) => {
+    const isLeft = side === 'left'
+    const centerX = isLeft ? 0.45 : -0.45
+    const handleX = isLeft ? 0.72 : -0.72
+    return (
+      <group>
+        {/* Main oak timber door */}
+        <mesh
+          position={[centerX, 0, 0]}
+          castShadow
+          receiveShadow
+          onPointerOver={(e) => (stopEvent(e), setHovered(true))}
+          onPointerOut={() => setHovered(false)}
+          onClick={(e) => (stopEvent(e), triggerOpen())}
+        >
+          <boxGeometry args={[0.9, 3.0, 0.12]} />
+          <meshStandardMaterial
+            {...oakMaps}
+            normalScale={new THREE.Vector2(1.2, 1.2)}
+            color={hovered ? '#b59272' : '#967658'}
+            roughness={0.86}
+            metalness={0.05}
+          />
+        </mesh>
+
+        {/* Forged wrought-iron hinge straps */}
+        {[-0.95, 0.0, 0.95].map((yPos, idx) => (
+          <mesh key={idx} position={[centerX, yPos, 0.068]} castShadow>
+            <boxGeometry args={[0.82, 0.09, 0.025]} />
+            <meshStandardMaterial
+              {...ironMaps}
+              color="#7a808a"
+              roughness={0.48}
+              metalness={0.85}
+            />
+          </mesh>
+        ))}
+
+        {/* Iron outer frame strip */}
+        <mesh position={[isLeft ? 0.87 : -0.87, 0, 0.065]}>
+          <boxGeometry args={[0.05, 2.98, 0.03]} />
+          <meshStandardMaterial {...ironMaps} color="#686e78" roughness={0.5} metalness={0.86} />
+        </mesh>
+
+        {/* Forged iron ring pull */}
+        <mesh position={[handleX, -0.15, 0.095]} castShadow>
+          <torusGeometry args={[0.085, 0.018, 10, 24]} />
+          <meshStandardMaterial
+            {...ironMaps}
+            color="#b59458"
+            roughness={0.38}
+            metalness={0.88}
+            emissive={hovered ? '#b47824' : '#000000'}
+            emissiveIntensity={hovered ? 0.35 : 0}
+          />
+        </mesh>
+      </group>
+    )
+  }
 
   return (
-    <group visible={visible}>
-      <fog ref={fog} attach="fog" args={['#191919', 5, 25]} />
+    <group position={[0, 1.5, GATE_Z]}>
+      {/* Carved Gothic stone archway jambs & pointed arch surround */}
+      {[-1.08, 1.08].map((xPos, idx) => (
+        <group key={idx} position={[xPos, 0, 0.06]}>
+          <mesh castShadow receiveShadow>
+            <boxGeometry args={[0.36, 3.3, 0.48]} />
+            <meshStandardMaterial {...archStoneMaps} color="#9aa1ae" roughness={0.86} />
+          </mesh>
+          {/* Column base & capital */}
+          <mesh position={[0, -1.42, 0.04]} castShadow receiveShadow>
+            <boxGeometry args={[0.46, 0.32, 0.56]} />
+            <meshStandardMaterial {...trimStoneMaps} color="#aeb5c2" roughness={0.85} />
+          </mesh>
+          <mesh position={[0, 1.56, 0.04]} castShadow receiveShadow>
+            <boxGeometry args={[0.46, 0.24, 0.56]} />
+            <meshStandardMaterial {...trimStoneMaps} color="#aeb5c2" roughness={0.85} />
+          </mesh>
+        </group>
+      ))}
 
-      <Environment preset="night" background={false} intensity={0.05} />
+      {/* Arch lintel and stepped stone crown */}
+      <mesh position={[0, 1.72, 0.08]} castShadow receiveShadow>
+        <boxGeometry args={[2.68, 0.36, 0.52]} />
+        <meshStandardMaterial {...archStoneMaps} color="#9299a6" roughness={0.86} />
+      </mesh>
+      <mesh position={[0, 2.02, 0.04]} castShadow receiveShadow>
+        <boxGeometry args={[2.0, 0.32, 0.44]} />
+        <meshStandardMaterial {...trimStoneMaps} color="#adb4c2" roughness={0.85} />
+      </mesh>
+      {/* Carved keystone */}
+      <mesh position={[0, 1.78, 0.32]} castShadow>
+        <boxGeometry args={[0.32, 0.46, 0.14]} />
+        <meshStandardMaterial {...trimStoneMaps} color="#c3cad6" roughness={0.8} />
+      </mesh>
 
-      <ambientLight ref={ambientRef} intensity={0.3} color="#ffffff" />
-      <directionalLight
-        ref={dirRef}
-        castShadow
-        position={[6, 10, 8]}
-        intensity={2.5}
-        color="#ffffff"
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
-        shadow-camera-near={0.5}
-        shadow-camera-far={40}
-        shadow-camera-left={-10}
-        shadow-camera-right={10}
-        shadow-camera-top={10}
-        shadow-camera-bottom={-10}
-      />
+      {/* Recessed warm sanctuary portal visible behind the oak doors */}
+      <mesh ref={portalGlow} position={[0, 0.02, -0.13]}>
+        <planeGeometry args={[1.82, 3.04]} />
+        <meshBasicMaterial color="#f6c57a" transparent opacity={0.32} side={THREE.DoubleSide} />
+      </mesh>
 
-      <WetGround transition={transition} />
-
-      <group position={[0, 0, -5]} scale={3.0}>
-        <Suspense fallback={<PlaceholderCastle />}>
-          <CastleModel />
-        </Suspense>
+      {/* Left Door pivoted on outer left hinge */}
+      <group ref={leftHinge} position={[-0.91, 0, 0.08]}>
+        {renderDoorLeaf('left')}
       </group>
 
-      <SimpleGate onOpen={onGateOpen} transition={transition} />
+      {/* Right Door pivoted on outer right hinge */}
+      <group ref={rightHinge} position={[0.91, 0, 0.08]}>
+        {renderDoorLeaf('right')}
+      </group>
 
-      <Sparkles
-        count={80}
-        scale={[5, 2.5, 3]}
-        size={2}
-        position={[0, 1.2, GATE_Z - 0.7]}
-        speed={0.3}
-        color="#9aa7ff"
-        opacity={0.22}
-      />
-
-      <group>
-        {/* During the scroll intro, the camera is driven by scroll; keyboard movement can take over later. */}
-        {phase !== 'outside' ? (
-          <PlayerRig
-            transition={transition}
-            gateOpenRef={gateOpenRef}
-            onGateOpen={onGateOpen}
+      {/* Stone-bracket wrought-iron wall torches flanking the archway */}
+      {[-1.72, 1.72].map((xPos, idx) => (
+        <group key={idx} position={[xPos, 0.95, 0.04]}>
+          <mesh position={[0, -0.25, 0]} castShadow>
+            <cylinderGeometry args={[0.055, 0.04, 0.6, 8]} />
+            <meshStandardMaterial {...ironMaps} color="#585d66" metalness={0.85} roughness={0.5} />
+          </mesh>
+          <mesh position={[0, 0.14, 0]}>
+            <coneGeometry args={[0.1, 0.28, 7]} />
+            <meshStandardMaterial
+              color="#ffd288"
+              emissive="#ff8822"
+              emissiveIntensity={2.0}
+              roughness={0.4}
+            />
+          </mesh>
+          <pointLight
+            position={[0, 0.24, 0.45]}
+            color="#ffaa4c"
+            intensity={3.4}
+            distance={11}
+            decay={2}
           />
-        ) : null}
-        <ProximityTap onUpdate={(p) => (proximityRef.current = p)} />
-      </group>
+        </group>
+      ))}
     </group>
   )
 }
 
-// R3F doesn't allow returning values from useFrame; this helper tracks player proximity each frame.
-function ProximityTap({ onUpdate }) {
-  const { camera } = useThree()
-  useFrame(() => {
-    const gatePos = new THREE.Vector3(0, 1.35, GATE_Z)
-    const d = camera.position.distanceTo(gatePos)
-    const proximity = THREE.MathUtils.clamp(1 - d / 6.0, 0, 1)
-    onUpdate?.(proximity)
-  })
-  return null
-}
-
+/** Loads the cathedral GLB and replaces flat untextured shaders with world-scale PBR stone, slate, brass, and leaded glass. */
 function CastleModel() {
   const { scene } = useGLTF('/model.glb')
+  const wallStoneMaps = usePbrTextureSet('stone_wall', [1, 1])
+  const darkStoneMaps = usePbrTextureSet('dark_stone', [1, 1])
+  const roofMaps = usePbrTextureSet('slate_roof', [1, 1])
+  const brassMaps = usePbrTextureSet('aged_brass', [1, 1])
+  const glassMaps = usePbrTextureSet('stained_glass', [1, 1], { hasEmissive: true })
+
   const castle = useMemo(() => scene?.clone(true), [scene])
 
   useEffect(() => {
     if (!castle) return
-    const stone = new THREE.Color('#3a3a3a')
-    const emissiveBlack = new THREE.Color('#000000')
+
+    const glassTints = {
+      GlassBlue: { color: '#5c8ce8', emissive: '#4d7ee6', intensity: 1.05 },
+      GlassAmber: { color: '#e6a84c', emissive: '#e69d38', intensity: 1.2 },
+      GlassRuby: { color: '#d44c63', emissive: '#cc3b54', intensity: 1.0 },
+    }
+
+    const matWallStone = new THREE.MeshStandardMaterial({
+      ...wallStoneMaps,
+      normalScale: new THREE.Vector2(1.15, 1.15),
+      color: '#cfd5df',
+      roughness: 1.0,
+      metalness: 0.04,
+    })
+
+    const matLightStone = new THREE.MeshStandardMaterial({
+      ...wallStoneMaps,
+      normalScale: new THREE.Vector2(1.1, 1.1),
+      color: '#dde2ea',
+      roughness: 1.0,
+      metalness: 0.04,
+    })
+
+    const matDarkStone = new THREE.MeshStandardMaterial({
+      ...darkStoneMaps,
+      normalScale: new THREE.Vector2(1.2, 1.2),
+      color: '#a8b0be',
+      roughness: 1.0,
+      metalness: 0.06,
+    })
+
+    const matRoof = new THREE.MeshStandardMaterial({
+      ...roofMaps,
+      normalScale: new THREE.Vector2(1.3, 1.3),
+      color: '#9aa7bf',
+      roughness: 1.0,
+      metalness: 0.08,
+    })
+
+    const matGold = new THREE.MeshStandardMaterial({
+      ...brassMaps,
+      normalScale: new THREE.Vector2(0.8, 0.8),
+      color: '#e5bc6a',
+      emissive: '#785016',
+      emissiveIntensity: 0.14,
+      roughness: 0.85,
+      metalness: 0.88,
+    })
+
+    const glassMats = Object.fromEntries(
+      Object.entries(glassTints).map(([key, cfg]) => [
+        key,
+        new THREE.MeshStandardMaterial({
+          map: glassMaps.map,
+          normalMap: glassMaps.normalMap,
+          roughnessMap: glassMaps.roughnessMap,
+          emissiveMap: glassMaps.emissiveMap,
+          normalScale: new THREE.Vector2(0.9, 0.9),
+          color: cfg.color,
+          emissive: cfg.emissive,
+          emissiveIntensity: cfg.intensity,
+          roughness: 0.4,
+          metalness: 0.12,
+        }),
+      ]),
+    )
 
     castle.traverse((o) => {
-      if (!o) return
+      if (!o || !o.isMesh) return
+
+      // Remove the untextured floating ground slab and solid blocking GateArch block from model.glb
+      if (o.name === 'Ground' || o.name === 'GateArch') {
+        o.visible = false
+        return
+      }
+
       o.castShadow = true
       o.receiveShadow = true
 
-      if (!o.isMesh) return
+      const firstMat = Array.isArray(o.material) ? o.material[0] : o.material
+      const matName = firstMat?.name || ''
 
-      const mats = Array.isArray(o.material) ? o.material : [o.material]
-      const next = mats.map((m) => {
-        if (!m) {
-          return new THREE.MeshStandardMaterial({
-            color: stone,
-            roughness: 0.72,
-            metalness: 0,
-          })
-        }
+      let density = 0.30
+      let nextMat = matLightStone
 
-        // If it's a PBR material, clamp the "too shiny / too emissive" values.
-        if (m.isMeshStandardMaterial || m.isMeshPhysicalMaterial) {
-          m.color?.lerp(stone, 0.55)
-          if ('roughness' in m) m.roughness = Math.max(0.65, m.roughness ?? 0.65)
-          if ('metalness' in m) m.metalness = Math.min(0.05, m.metalness ?? 0.05)
-          if ('emissive' in m) m.emissive?.copy(emissiveBlack)
-          if ('emissiveIntensity' in m) m.emissiveIntensity = 0
-          m.toneMapped = true
-          m.needsUpdate = true
-          return m
-        }
-
-        // Replace non-PBR (often causes flat/bright look) while preserving textures if present.
-        const rep = new THREE.MeshStandardMaterial({
-          map: m.map ?? null,
-          normalMap: m.normalMap ?? null,
-          roughnessMap: m.roughnessMap ?? null,
-          aoMap: m.aoMap ?? null,
-          metalnessMap: m.metalnessMap ?? null,
-          color: m.color ? m.color.clone().lerp(stone, 0.55) : stone,
-          roughness: 0.72,
-          metalness: 0,
-        })
-        rep.toneMapped = true
-        return rep
-      })
-
-      o.material = Array.isArray(o.material) ? next : next[0]
-
-      if (o.geometry?.attributes?.uv2 == null && o.geometry?.attributes?.uv) {
-        // helps AO maps if present
-        o.geometry.setAttribute('uv2', o.geometry.attributes.uv)
+      if (glassMats[matName]) {
+        density = 0.72
+        nextMat = glassMats[matName]
+      } else if (matName === 'Gold') {
+        density = 0.75
+        nextMat = matGold
+      } else if (matName === 'Roof') {
+        density = 0.42
+        nextMat = matRoof
+      } else if (matName === 'DarkStone') {
+        density = 0.34
+        nextMat = matDarkStone
+      } else if (matName === 'WallStone') {
+        density = 0.30
+        nextMat = matWallStone
       }
+
+      applyWorldScaleUVs(o, density, CASTLE_SCALE)
+      o.material = nextMat
     })
-  }, [castle])
+
+    return () => {
+      matWallStone.dispose()
+      matLightStone.dispose()
+      matDarkStone.dispose()
+      matRoof.dispose()
+      matGold.dispose()
+      Object.values(glassMats).forEach((m) => m.dispose())
+    }
+  }, [castle, wallStoneMaps, darkStoneMaps, roofMaps, brassMaps, glassMaps])
 
   return castle ? <primitive object={castle} /> : null
 }
 
 function PlaceholderCastle() {
   return (
-    <group>
-      <mesh castShadow receiveShadow position={[0, 1.25, 0]}>
-        <boxGeometry args={[2.2, 2.5, 2.2]} />
-        <meshStandardMaterial color="#12131a" roughness={0.95} metalness={0.05} />
-      </mesh>
-      <mesh castShadow receiveShadow position={[-1.1, 2.2, -0.2]}>
-        <cylinderGeometry args={[0.4, 0.55, 2.8, 20]} />
-        <meshStandardMaterial color="#151621" roughness={0.9} metalness={0.06} />
-      </mesh>
-      <mesh castShadow receiveShadow position={[1.1, 2.2, -0.2]}>
-        <cylinderGeometry args={[0.4, 0.55, 2.8, 20]} />
-        <meshStandardMaterial color="#151621" roughness={0.9} metalness={0.06} />
+    <group position={[0, 0, 10]}>
+      <mesh castShadow receiveShadow position={[0, 3, 0]}>
+        <boxGeometry args={[6, 6, 6]} />
+        <meshStandardMaterial color="#343a47" roughness={0.9} metalness={0.05} />
       </mesh>
     </group>
   )
 }
 
-useGLTF.preload('/model.glb')
+export default function OutsideScene({ transitionRef }) {
+  const {
+    phase,
+    setPhase,
+    muted,
+    exitRequestId,
+  } = useExperience()
 
+  const { camera } = useThree()
+  const [, getKeys] = useKeyboardControls()
+  const scroll = useScroll()
+  const audio = useAudio({ muted })
+
+  const exteriorGroupRef = useRef()
+  const openedOnce = useRef(false)
+  const manualOffset = useRef(new THREE.Vector3(0, 0, 0))
+  const transitionElapsed = useRef(0)
+
+  useEffect(() => {
+    audio.setMuted(muted)
+  }, [audio, muted])
+
+  const beginEntry = useCallback(() => {
+    if (openedOnce.current) return
+    openedOnce.current = true
+    setPhase('transition')
+  }, [setPhase])
+
+  // Sync audio & animation timer when entering transition from either gate click or HUD button
+  useEffect(() => {
+    if (phase === 'transition') {
+      openedOnce.current = true
+      transitionElapsed.current = 0
+      audio.playGate()
+    }
+  }, [phase, audio])
+
+  useEffect(() => {
+    if (exitRequestId > 0) {
+      openedOnce.current = false
+      transitionElapsed.current = 0
+      transitionRef.current = 0
+      manualOffset.current.set(0, 0, 0)
+      camera.position.set(0.6, 4.1, 25.5)
+      camera.lookAt(0, 6.2, -10)
+      audio.startOutside()
+    }
+  }, [exitRequestId, transitionRef, camera, audio])
+
+  useFrame((state, dt) => {
+    const safeDt = Math.min(dt, 0.05)
+
+    if (exteriorGroupRef.current) {
+      exteriorGroupRef.current.visible =
+        phase === 'outside' || (phase === 'transition' && transitionRef.current < 0.58)
+    }
+
+    if (phase === 'outside') {
+      const s = THREE.MathUtils.clamp(scroll?.offset ?? 0, 0, 1)
+      const reveal = THREE.MathUtils.smootherstep(s, 0.0, 1.0)
+
+      const { forward, backward, left, right, sprint } = getKeys()
+      const moveSpeed = sprint ? 7.5 : 4.2
+      if (forward || backward || left || right) {
+        const dx = (right ? 1 : 0) - (left ? 1 : 0)
+        const dz = (backward ? 1 : 0) - (forward ? 1 : 0)
+        manualOffset.current.x = THREE.MathUtils.clamp(
+          manualOffset.current.x + dx * moveSpeed * safeDt,
+          -6,
+          6,
+        )
+        manualOffset.current.z = THREE.MathUtils.clamp(
+          manualOffset.current.z + dz * moveSpeed * safeDt,
+          -19,
+          6,
+        )
+      }
+
+      const targetZ = THREE.MathUtils.clamp(
+        THREE.MathUtils.lerp(25.5, 5.2, reveal) + manualOffset.current.z,
+        GATE_Z + 1.4,
+        29,
+      )
+      const targetX = THREE.MathUtils.lerp(0.6, 0, reveal) + manualOffset.current.x
+      const targetY = THREE.MathUtils.lerp(4.1, 1.9, reveal)
+
+      const smooth = 1 - Math.exp(-safeDt * 4.0)
+      state.camera.position.x = THREE.MathUtils.lerp(state.camera.position.x, targetX, smooth)
+      state.camera.position.y = THREE.MathUtils.lerp(state.camera.position.y, targetY, smooth)
+      state.camera.position.z = THREE.MathUtils.lerp(state.camera.position.z, targetZ, smooth)
+
+      const t = state.clock.getElapsedTime()
+      state.camera.position.x += Math.sin(t * 0.52) * 0.009
+      state.camera.position.y += Math.sin(t * 0.82) * 0.006
+
+      const lookY = THREE.MathUtils.lerp(6.4, 2.2, reveal)
+      state.camera.lookAt(0, lookY, GATE_Z - 7)
+
+      const distToGate = Math.abs(state.camera.position.z - GATE_Z)
+      const proximity = THREE.MathUtils.clamp(1 - distToGate / 14, 0, 1)
+      audio.setGateProximity(proximity)
+
+      if (distToGate < 2.2 && Math.abs(state.camera.position.x) < 2.0) {
+        beginEntry()
+      }
+    } else if (phase === 'transition') {
+      transitionElapsed.current += safeDt
+      const duration = 2.4
+      const rawK = THREE.MathUtils.clamp(transitionElapsed.current / duration, 0, 1)
+      const easedK = THREE.MathUtils.smootherstep(rawK, 0, 1)
+      transitionRef.current = easedK
+
+      const smooth = 1 - Math.exp(-safeDt * 3.8)
+      const targetZ = THREE.MathUtils.lerp(4.2, -2.6, easedK)
+      state.camera.position.x = THREE.MathUtils.lerp(state.camera.position.x, 0, smooth)
+      state.camera.position.y = THREE.MathUtils.lerp(state.camera.position.y, 1.75, smooth)
+      state.camera.position.z = THREE.MathUtils.lerp(state.camera.position.z, targetZ, smooth)
+      state.camera.lookAt(0, 1.55, -8)
+
+      audio.crossfadeOutsideToInside(easedK)
+
+      if (rawK >= 1) {
+        transitionRef.current = 1
+        setPhase('inside')
+        audio.playEnter()
+        audio.startInside()
+      }
+    }
+  })
+
+  return (
+    <group ref={exteriorGroupRef}>
+      <ambientLight intensity={0.38} color="#9db4e2" />
+      <hemisphereLight args={['#8aa4cf', '#1a1e29', 0.5]} />
+      <directionalLight
+        castShadow
+        position={[14, 28, 20]}
+        intensity={2.35}
+        color="#d7e4f8"
+        shadow-mapSize-width={2048}
+        shadow-mapSize-height={2048}
+        shadow-camera-near={1}
+        shadow-camera-far={75}
+        shadow-camera-left={-22}
+        shadow-camera-right={22}
+        shadow-camera-top={26}
+        shadow-camera-bottom={-10}
+        shadow-bias={-0.0005}
+      />
+      {/* Cool moonlit architectural rim light */}
+      <directionalLight position={[-15, 16, -12]} intensity={0.75} color="#7690c8" />
+
+      <Suspense fallback={null}>
+        <MoonlitSky />
+        <CourtyardGround transitionRef={transitionRef} />
+
+        <group position={CASTLE_POS} scale={CASTLE_SCALE}>
+          <Suspense fallback={<PlaceholderCastle />}>
+            <CastleModel />
+          </Suspense>
+        </group>
+
+        <CastleGate
+          isOpen={phase !== 'outside'}
+          onOpen={beginEntry}
+          transitionRef={transitionRef}
+        />
+      </Suspense>
+    </group>
+  )
+}
+
+useGLTF.preload('/model.glb')

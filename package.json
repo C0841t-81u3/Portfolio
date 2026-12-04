@@ -1,7 +1,8 @@
 {
-  "name": "3d-landing",
+  "name": "abel-alemayehu-3d-portfolio",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "Interactive 3D Gothic Castle Portfolio built with React, Three.js, React Three Fiber, GSAP, Framer Motion, and Tailwind CSS.",
   "type": "module",
   "scripts": {
     "dev": "vite",

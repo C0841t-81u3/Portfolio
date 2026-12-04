@@ -1,11 +1,24 @@
-import { createContext, useContext, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import { ExperienceContext } from './experienceContext.js'
 
-const ExperienceContext = createContext(null)
-
+/** Provides shared scene phase, panel selection, mute state, and transition triggers. */
 export function ExperienceProvider({ children }) {
   const [phase, setPhase] = useState('outside') // outside | transition | inside
   const [muted, setMuted] = useState(false)
-  const [activePanel, setActivePanel] = useState(null) // projects | about | skills | contact | project:<id>
+  const [activePanel, setActivePanel] = useState(null) // projects | about | skills | contact | null
+  const [enterRequestId, setEnterRequestId] = useState(0)
+  const [exitRequestId, setExitRequestId] = useState(0)
+
+  const requestEnter = useCallback(() => {
+    setPhase((prev) => (prev === 'outside' ? 'transition' : prev))
+    setEnterRequestId((n) => n + 1)
+  }, [])
+
+  const requestExit = useCallback(() => {
+    setActivePanel(null)
+    setPhase('outside')
+    setExitRequestId((n) => n + 1)
+  }, [])
 
   const value = useMemo(
     () => ({
@@ -15,8 +28,12 @@ export function ExperienceProvider({ children }) {
       setMuted,
       activePanel,
       setActivePanel,
+      enterRequestId,
+      exitRequestId,
+      requestEnter,
+      requestExit,
     }),
-    [phase, muted, activePanel],
+    [phase, muted, activePanel, enterRequestId, exitRequestId, requestEnter, requestExit],
   )
 
   return (
@@ -25,10 +42,3 @@ export function ExperienceProvider({ children }) {
     </ExperienceContext.Provider>
   )
 }
-
-export function useExperience() {
-  const ctx = useContext(ExperienceContext)
-  if (!ctx) throw new Error('useExperience must be used within ExperienceProvider')
-  return ctx
-}
-
