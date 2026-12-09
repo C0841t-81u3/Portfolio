@@ -310,9 +310,9 @@ function ContactPanel() {
 
 const PANEL_META = {
   projects: {
-    eyebrow: 'Selected Engineering Work',
-    title: 'Flagship Projects',
-    subtitle: 'QNX 8.0 RTOS, Rust/C++20 3D engines, P-384 Java Card RFID, NASA SPHEREx, and RE tooling',
+    eyebrow: 'Pinned Solo Work',
+    title: 'Pinned Projects',
+    subtitle: '6 solo builds from @C0841t-81u3 — QNX 8.0 RTOS, Rust/Bevy sim, C++20 engine, P-384 RFID, Godot & Java 25 CLI',
   },
   about: {
     eyebrow: 'Engineer Profile',
@@ -322,7 +322,7 @@ const PANEL_META = {
   skills: {
     eyebrow: 'Technical Stack',
     title: 'Skills & Tooling',
-    subtitle: 'Low-level systems & reverse engineering paired with 3D graphics and full-stack architecture',
+    subtitle: 'Low-level systems, hardware security, 3D engines & full-stack tooling',
   },
   contact: {
     eyebrow: 'Get in Touch',

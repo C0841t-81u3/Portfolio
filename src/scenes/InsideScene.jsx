@@ -2,6 +2,7 @@ import { Float, Html } from '@react-three/drei'
 import { useFrame } from '@react-three/fiber'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
+import RealisticFire from '../components/3d/RealisticFire.jsx'
 import { SANCTUARY_STATIONS } from '../data/portfolioData.js'
 import { useExperience } from '../state/experienceContext.js'
 import { cursorPointer, stopEvent } from '../utils/interaction.js'
@@ -16,6 +17,8 @@ import { usePbrTextureSet } from '../utils/textures.js'
 const NORMAL_SCALE_MARBLE = new THREE.Vector2(0.85, 0.85)
 const NORMAL_SCALE_WALL = new THREE.Vector2(1.15, 1.15)
 const NORMAL_SCALE_OAK = new THREE.Vector2(1.1, 1.1)
+const INDOOR_DRAFT = [0.018, 0.005]
+const SCONCE_LIGHT_OFFSET = [0, 0.22, 0.52]
 
 function seededRandom(seed) {
   let s = seed >>> 0
@@ -110,7 +113,7 @@ function SubtleDustMotes() {
   )
 }
 
-function SanctuaryArchitecture() {
+function SanctuaryArchitecture({ active }) {
   const marbleMaps = usePbrTextureSet('marble_floor', [5.5, 5.5])
   const wallStoneMaps = usePbrTextureSet('stone_wall', [3.2, 2.2])
   const wingStoneMaps = usePbrTextureSet('stone_wall', [2.2, 2.2])
@@ -246,19 +249,28 @@ function SanctuaryArchitecture() {
         {[-3.4, 3.4].map((xPos, idx) => (
           <group key={idx} position={[xPos, 0.65, 0.36]}>
             <mesh position={[0, -0.22, 0]}>
-              <cylinderGeometry args={[0.045, 0.03, 0.55, 8]} />
+              <cylinderGeometry args={[0.042, 0.028, 0.54, 10]} />
               <meshStandardMaterial {...ironMaps} color="#4f525a" metalness={0.85} roughness={0.5} />
             </mesh>
-            <mesh position={[0, 0.14, 0]}>
-              <coneGeometry args={[0.085, 0.24, 7]} />
-              <meshStandardMaterial
-                color="#ffcf82"
-                emissive="#ff8c28"
-                emissiveIntensity={1.85}
-                roughness={0.4}
-              />
+            <mesh position={[0, 0.04, 0]}>
+              <cylinderGeometry args={[0.095, 0.048, 0.11, 10]} />
+              <meshStandardMaterial {...ironMaps} color="#444850" metalness={0.86} roughness={0.46} />
             </mesh>
-            <pointLight position={[0, 0.25, 0.65]} color="#ffb25c" intensity={2.6} distance={9} decay={2} />
+            <mesh position={[0, 0.095, 0]} rotation-x={Math.PI / 2}>
+              <torusGeometry args={[0.095, 0.013, 8, 14]} />
+              <meshStandardMaterial {...ironMaps} color="#3b3e46" metalness={0.88} roughness={0.44} />
+            </mesh>
+            <RealisticFire
+              position={[0, 0.08, 0]}
+              scale={0.56}
+              seed={31.2 + idx * 5.7}
+              active={active}
+              lightIntensity={2.8}
+              lightDistance={9.5}
+              lightOffset={SCONCE_LIGHT_OFFSET}
+              showSmoke={false}
+              wind={INDOOR_DRAFT}
+            />
           </group>
         ))}
       </group>
@@ -749,7 +761,7 @@ function SanctuaryPedestal({ station, phase, active, showLabel, onActivate, shar
       </group>
 
       {/* Architectural plaque label (mounted only inside; hidden when modal is open) */}
-      {phase !== 'outside' ? (
+      {phase === 'inside' ? (
         <Html
           position={[0, 1.06, 0]}
           center
@@ -800,7 +812,7 @@ function InsideContent({ transitionRef }) {
   return (
     <>
       <SanctuaryLights transitionRef={transitionRef} />
-      <SanctuaryArchitecture />
+      <SanctuaryArchitecture active={phase !== 'outside'} />
       <SubtleDustMotes />
 
       {SANCTUARY_STATIONS.map((station) => (
@@ -822,13 +834,18 @@ function InsideContent({ transitionRef }) {
 
 export default function InsideScene({ transitionRef }) {
   const { phase, activePanel } = useExperience()
-  const visible = phase !== 'outside'
+  const insideGroupRef = useRef()
 
   // Smoothly damped camera & lookAt targets so pedestal focus transitions never snap
   const lookTargetRef = useRef(new THREE.Vector3(0, 1.6, -5.8))
   const desiredLookRef = useRef(new THREE.Vector3(0, 1.6, -5.8))
 
   useFrame((state, dt) => {
+    if (insideGroupRef.current) {
+      insideGroupRef.current.visible =
+        phase === 'inside' || (phase === 'transition' && transitionRef.current >= 0.54)
+    }
+
     if (phase !== 'inside') return
     const safeDt = Math.min(dt, 0.05)
 
@@ -849,7 +866,7 @@ export default function InsideScene({ transitionRef }) {
   })
 
   return (
-    <group visible={visible}>
+    <group ref={insideGroupRef} visible={false}>
       <Suspense fallback={null}>
         <InsideContent transitionRef={transitionRef} />
       </Suspense>

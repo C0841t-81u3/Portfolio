@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import gsap from 'gsap'
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
+import RealisticFire from '../components/3d/RealisticFire.jsx'
 import useAudio from '../hooks/useAudio.js'
 import { useExperience } from '../state/experienceContext.js'
 import { cursorPointer, stopEvent } from '../utils/interaction.js'
@@ -24,6 +25,10 @@ const GATE_WAIT_POS = new THREE.Vector3(0, 1.88, 1.55)
 const INSIDE_ARRIVAL_POS = new THREE.Vector3(0, 1.98, -0.4)
 const GATE_LOOK_POS = new THREE.Vector3(0, 1.62, -3.2)
 const INSIDE_LOOK_POS = new THREE.Vector3(0, 1.6, -5.8)
+
+const OUTDOOR_WIND = [0.065, 0.02]
+const BRAZIER_LIGHT_OFFSET = [0, 0.36, 0]
+const TORCH_LIGHT_OFFSET = [0, 0.22, 0.38]
 
 function seededRandom(seed) {
   let s = seed >>> 0
@@ -141,26 +146,19 @@ function MoonlitSky() {
 }
 
 /** Textured cobblestone courtyard, dressed-stone causeway, and flanking iron fire braziers. */
-function CourtyardGround({ transitionRef }) {
+function CourtyardGround({ transitionRef, active }) {
   const cobbleMaps = usePbrTextureSet('cobblestone', [26, 26])
   const pathMaps = usePbrTextureSet('dark_stone', [1.4, 9.5])
   const curbMaps = usePbrTextureSet('stone_wall', [1.0, 9.5])
   const ironMaps = usePbrTextureSet('wrought_iron', [1, 1])
 
   const groundMatRef = useRef()
-  const flameRefs = useRef([])
 
-  useFrame((state) => {
+  useFrame(() => {
     const k = transitionRef.current
     if (groundMatRef.current) {
       groundMatRef.current.roughness = 0.86 + k * 0.1
     }
-    const t = state.clock.getElapsedTime()
-    flameRefs.current.forEach((f, idx) => {
-      if (!f) return
-      const flicker = 0.92 + 0.12 * Math.sin(t * 7.5 + idx * 2.1) + 0.06 * Math.cos(t * 13.0 + idx)
-      f.scale.set(1, flicker, 1)
-    })
   })
 
   const brazierZPositions = [1.8, 7.2, 13.2]
@@ -180,9 +178,9 @@ function CourtyardGround({ transitionRef }) {
         />
       </mesh>
 
-      {/* Dressed stone causeway leading to the castle gate */}
-      <mesh position={[0, 0.015, 12.2]} receiveShadow castShadow>
-        <boxGeometry args={[3.4, 0.06, 27.5]} />
+      {/* Dressed stone causeway leading through the castle gate */}
+      <mesh position={[0, 0.015, 10.6]} receiveShadow castShadow>
+        <boxGeometry args={[3.4, 0.06, 30.8]} />
         <meshStandardMaterial
           {...pathMaps}
           normalScale={NORMAL_SCALE_PATH}
@@ -221,36 +219,25 @@ function CourtyardGround({ transitionRef }) {
                 <boxGeometry args={[0.62, 0.1, 0.62]} />
                 <meshStandardMaterial {...pathMaps} color="#8a92a1" roughness={0.78} />
               </mesh>
-              {/* Iron brazier bowl */}
+              {/* Forged iron brazier bowl & rim */}
               <mesh position={[0, 1.15, 0]} castShadow>
-                <cylinderGeometry args={[0.24, 0.14, 0.22, 8]} />
-                <meshStandardMaterial {...ironMaps} color="#6d727c" metalness={0.82} roughness={0.55} />
+                <cylinderGeometry args={[0.24, 0.14, 0.22, 12]} />
+                <meshStandardMaterial {...ironMaps} color="#585d66" metalness={0.84} roughness={0.52} />
               </mesh>
-              {/* Ember & Flame core */}
-              <mesh
-                ref={(el) => {
-                  flameRefs.current[i] = el
-                }}
-                position={[0, 1.32, 0]}
-              >
-                <coneGeometry args={[0.13, 0.34, 7]} />
-                <meshStandardMaterial
-                  color="#ffba5c"
-                  emissive="#ff7b1c"
-                  emissiveIntensity={2.1}
-                  roughness={0.4}
-                  toneMapped
-                />
+              <mesh position={[0, 1.255, 0]} rotation-x={Math.PI / 2} castShadow>
+                <torusGeometry args={[0.24, 0.02, 8, 18]} />
+                <meshStandardMaterial {...ironMaps} color="#474c54" metalness={0.86} roughness={0.48} />
               </mesh>
-              {rowIdx === 0 ? (
-                <pointLight
-                  position={[0, 1.55, 0]}
-                  color="#ff9e44"
-                  intensity={3.6}
-                  distance={11}
-                  decay={2}
-                />
-              ) : null}
+              <RealisticFire
+                position={[0, 1.21, 0]}
+                scale={1.12}
+                seed={1.7 + i * 2.43}
+                active={active}
+                lightIntensity={rowIdx === 0 ? 3.8 : rowIdx === 2 ? 2.8 : 0}
+                lightDistance={rowIdx === 0 ? 11.5 : 10.0}
+                lightOffset={BRAZIER_LIGHT_OFFSET}
+                wind={OUTDOOR_WIND}
+              />
             </group>
           )
         }),
@@ -260,7 +247,7 @@ function CourtyardGround({ transitionRef }) {
 }
 
 /** Carved stone Gothic archway, double oak-and-iron doors, and recessed sanctuary portal. */
-function CastleGate({ isOpen, onOpen, transitionRef }) {
+function CastleGate({ isOpen, onOpen, transitionRef, active }) {
   const leftHinge = useRef()
   const rightHinge = useRef()
   const portalGlow = useRef()
@@ -312,7 +299,10 @@ function CastleGate({ isOpen, onOpen, transitionRef }) {
     const k = transitionRef.current
     const pulse = 0.5 + 0.5 * Math.sin(state.clock.getElapsedTime() * 1.8)
     if (portalGlow.current) {
-      portalGlow.current.material.opacity = 0.25 + pulse * 0.1 + (hovered ? 0.15 : 0) + k * 0.65
+      // Softly illuminate the recessed tunnel when outside/opening, then bloom into a warm threshold veil at cross-over (k ~ 0.56)
+      const thresholdVeil = THREE.MathUtils.smoothstep(k, 0.28, 0.55)
+      portalGlow.current.material.opacity =
+        0.24 + pulse * 0.08 + (hovered ? 0.14 : 0) + thresholdVeil * 0.62
     }
   })
 
@@ -412,11 +402,24 @@ function CastleGate({ isOpen, onOpen, transitionRef }) {
         <meshStandardMaterial {...trimStoneMaps} color="#c3cad6" roughness={0.8} />
       </mesh>
 
-      {/* Recessed warm sanctuary portal visible behind the oak doors */}
-      <mesh ref={portalGlow} position={[0, 0.02, -0.13]}>
-        <planeGeometry args={[1.82, 3.04]} />
-        <meshBasicMaterial color="#f6c57a" transparent opacity={0.32} side={THREE.DoubleSide} />
+      {/* Warm sanctuary threshold veil recessed inside the open stone gateway tunnel */}
+      <mesh ref={portalGlow} position={[0, 0.02, -0.95]}>
+        <planeGeometry args={[2.1, 3.2]} />
+        <meshBasicMaterial
+          color="#f6c57a"
+          transparent
+          opacity={0.28}
+          depthWrite={false}
+          side={THREE.DoubleSide}
+        />
       </mesh>
+      <pointLight
+        position={[0, 0.45, -0.85]}
+        color="#ffbe6b"
+        intensity={hovered || isOpen ? 2.8 : 1.1}
+        distance={6.5}
+        decay={2}
+      />
 
       {/* Left Door pivoted on outer left hinge */}
       <group ref={leftHinge} position={[-0.91, 0, 0.08]}>
@@ -432,24 +435,26 @@ function CastleGate({ isOpen, onOpen, transitionRef }) {
       {[-1.72, 1.72].map((xPos, idx) => (
         <group key={idx} position={[xPos, 0.95, 0.04]}>
           <mesh position={[0, -0.25, 0]} castShadow>
-            <cylinderGeometry args={[0.055, 0.04, 0.6, 8]} />
+            <cylinderGeometry args={[0.05, 0.036, 0.58, 10]} />
             <meshStandardMaterial {...ironMaps} color="#585d66" metalness={0.85} roughness={0.5} />
           </mesh>
-          <mesh position={[0, 0.14, 0]}>
-            <coneGeometry args={[0.1, 0.28, 7]} />
-            <meshStandardMaterial
-              color="#ffd288"
-              emissive="#ff8822"
-              emissiveIntensity={2.0}
-              roughness={0.4}
-            />
+          <mesh position={[0, 0.045, 0]} castShadow>
+            <cylinderGeometry args={[0.105, 0.052, 0.12, 10]} />
+            <meshStandardMaterial {...ironMaps} color="#484d56" metalness={0.86} roughness={0.48} />
           </mesh>
-          <pointLight
-            position={[0, 0.24, 0.45]}
-            color="#ffaa4c"
-            intensity={3.4}
-            distance={11}
-            decay={2}
+          <mesh position={[0, 0.105, 0]} rotation-x={Math.PI / 2}>
+            <torusGeometry args={[0.105, 0.014, 8, 14]} />
+            <meshStandardMaterial {...ironMaps} color="#3d4149" metalness={0.88} roughness={0.44} />
+          </mesh>
+          <RealisticFire
+            position={[0, 0.09, 0]}
+            scale={0.62}
+            seed={17.3 + idx * 4.1}
+            active={active}
+            lightIntensity={3.6}
+            lightDistance={11}
+            lightOffset={TORCH_LIGHT_OFFSET}
+            wind={OUTDOOR_WIND}
           />
         </group>
       ))}
@@ -537,11 +542,19 @@ function CastleModel() {
       ]),
     )
 
+    const createdGeos = []
+    const piercedNodes = []
+
     castle.traverse((o) => {
       if (!o || !o.isMesh) return
 
-      // Remove the untextured floating ground slab and solid blocking GateArch block from model.glb
-      if (o.name === 'Ground' || o.name === 'GateArch') {
+      // Hide flat ground slab, solid GateArch block, and unpierced front Gatehouse/Wall_0
+      if (
+        o.name === 'Ground' ||
+        o.name === 'GateArch' ||
+        o.name === 'Gatehouse' ||
+        o.name === 'Wall_0'
+      ) {
         o.visible = false
         return
       }
@@ -576,7 +589,35 @@ function CastleModel() {
       o.material = nextMat
     })
 
+    // Rebuild Wall_0 and Gatehouse with a real open stone gateway passage (|x| < 1.20, y < 4.05 local)
+    const doorwayBlocks = [
+      // Wall_0 left & right flanking curtain segments (outside Gatehouse x = [-3, 3])
+      { pos: [-7.5, 2.0, 16.0], size: [9.0, 4.0, 1.0], mat: matWallStone, density: 0.30 },
+      { pos: [7.5, 2.0, 16.0], size: [9.0, 4.0, 1.0], mat: matWallStone, density: 0.30 },
+      // Gatehouse left & right masonry piers flanking the doorway
+      { pos: [-2.1, 3.5, 16.85], size: [1.8, 7.0, 2.7], mat: matWallStone, density: 0.30 },
+      { pos: [2.1, 3.5, 16.85], size: [1.8, 7.0, 2.7], mat: matWallStone, density: 0.30 },
+      // Gatehouse upper bridge above the doorway opening (y = 4.05..7.0)
+      { pos: [0, 5.525, 16.85], size: [2.4, 2.95, 2.7], mat: matWallStone, density: 0.30 },
+      // Dark dressed stone gateway passage vault ceiling
+      { pos: [0, 4.02, 16.85], size: [2.4, 0.14, 2.7], mat: matDarkStone, density: 0.34 },
+    ]
+
+    for (const blk of doorwayBlocks) {
+      const geo = new THREE.BoxGeometry(blk.size[0], blk.size[1], blk.size[2])
+      const mesh = new THREE.Mesh(geo, blk.mat)
+      mesh.position.set(blk.pos[0], blk.pos[1], blk.pos[2])
+      mesh.castShadow = true
+      mesh.receiveShadow = true
+      applyWorldScaleUVs(mesh, blk.density, CASTLE_SCALE)
+      castle.add(mesh)
+      createdGeos.push(geo)
+      piercedNodes.push(mesh)
+    }
+
     return () => {
+      for (const m of piercedNodes) castle.remove(m)
+      for (const g of createdGeos) g.dispose()
       matWallStone.dispose()
       matLightStone.dispose()
       matDarkStone.dispose()
@@ -782,7 +823,7 @@ export default function OutsideScene({ transitionRef }) {
 
       <Suspense fallback={null}>
         <MoonlitSky />
-        <CourtyardGround transitionRef={transitionRef} />
+        <CourtyardGround transitionRef={transitionRef} active={phase !== 'inside'} />
 
         <group position={CASTLE_POS} scale={CASTLE_SCALE}>
           <Suspense fallback={<PlaceholderCastle />}>
@@ -794,6 +835,7 @@ export default function OutsideScene({ transitionRef }) {
           isOpen={phase !== 'outside'}
           onOpen={beginEntry}
           transitionRef={transitionRef}
+          active={phase !== 'inside'}
         />
       </Suspense>
     </group>

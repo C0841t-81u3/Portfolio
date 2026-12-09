@@ -210,10 +210,10 @@ export function createCodexPageTexture() {
 
   const lines = [
     '01 · QNX 8.0 RTOS & IPC',
-    '02 · C++20 / RUST / ABI',
-    '03 · OPENGL 4.5 & PBR',
-    '04 · ECC RFID & RE TOOLS',
-    '05 · FULL-STACK SYSTEMS',
+    '02 · RUST / C++20 / ABI',
+    '03 · OPENGL 4.5 & BEVY',
+    '04 · P-384 ECC RFID',
+    '05 · GODOT JOLT & JAVA 25',
   ]
   ctx.font = '13px monospace'
   ctx.fillStyle = '#382a18'
