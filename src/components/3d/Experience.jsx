@@ -14,7 +14,8 @@ import { Suspense, useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import OutsideScene from '../../scenes/OutsideScene.jsx'
 import InsideScene from '../../scenes/InsideScene.jsx'
-import { PROFILE, SANCTUARY_STATIONS } from '../../data/portfolioData.js'
+import { ARTWORKS, ARTWORK_BY_ID, GAZE_DWELL } from '../../data/galleryLayout.js'
+import { PROFILE } from '../../data/portfolioData.js'
 import { useExperience } from '../../state/experienceContext.js'
 
 const OUTSIDE_BG = new THREE.Color('#0b0f19')
@@ -104,8 +105,10 @@ function ExperienceCanvas() {
       map={[
         { name: 'forward', keys: ['KeyW', 'ArrowUp'] },
         { name: 'backward', keys: ['KeyS', 'ArrowDown'] },
-        { name: 'left', keys: ['KeyA', 'ArrowLeft'] },
-        { name: 'right', keys: ['KeyD', 'ArrowRight'] },
+        { name: 'left', keys: ['KeyA'] },
+        { name: 'right', keys: ['KeyD'] },
+        { name: 'turnLeft', keys: ['KeyQ', 'ArrowLeft'] },
+        { name: 'turnRight', keys: ['KeyE', 'ArrowRight'] },
         { name: 'sprint', keys: ['ShiftLeft', 'ShiftRight'] },
       ]}
     >
@@ -152,13 +155,73 @@ function ExperienceCanvas() {
   )
 }
 
+function GazeReticle() {
+  const { phase, gazeId, activePanel, dismissedId } = useExperience()
+  if (phase !== 'inside') return null
+
+  const art = gazeId ? ARTWORK_BY_ID[gazeId] : null
+  const open = !!art && gazeId === activePanel
+  const filling = !!art && !open && gazeId !== dismissedId
+
+  return (
+    <div className="pointer-events-none absolute inset-0 z-20 grid place-items-center">
+      <div className="relative h-14 w-14">
+        <svg viewBox="0 0 56 56" className="absolute inset-0 -rotate-90">
+          <circle
+            cx="28"
+            cy="28"
+            r="22"
+            fill="none"
+            stroke="rgba(244,234,214,0.28)"
+            strokeWidth="1.5"
+            className={`transition-opacity duration-300 ${art ? 'opacity-100' : 'opacity-0'}`}
+          />
+          {art ? (
+            <circle
+              key={`${gazeId}-${filling}`}
+              cx="28"
+              cy="28"
+              r="22"
+              fill="none"
+              stroke={art.accent}
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeDasharray="138.2"
+              strokeDashoffset={open ? 0 : 138.2}
+              style={
+                filling ? { animation: `gaze-fill ${GAZE_DWELL}s linear forwards` } : undefined
+              }
+            />
+          ) : null}
+        </svg>
+        <span
+          className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rotate-45 transition-all duration-200 ${
+            art ? 'h-2 w-2 bg-[#f0dab0]' : 'h-1.5 w-1.5 bg-stone-200/55'
+          }`}
+        />
+      </div>
+      <div
+        className={`absolute top-[calc(50%+44px)] rounded-md border border-stone-600/40 bg-[#0d1017]/75 px-3 py-1 text-center backdrop-blur-md transition-opacity duration-200 ${
+          art && !open ? 'opacity-100' : 'opacity-0'
+        }`}
+      >
+        <div className="font-serif text-sm text-stone-100">{art?.label}</div>
+        <div className="font-mono text-[10px] tracking-wider text-stone-400 uppercase">
+          {art?.subtitle}
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function HUD() {
   const {
     phase,
     muted,
     setMuted,
     activePanel,
-    setActivePanel,
+    dismissPanel,
+    visitArtwork,
     requestEnter,
     requestExit,
   } = useExperience()
@@ -167,19 +230,17 @@ function HUD() {
     const onKeyDown = (e) => {
       if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return
       if (e.key === 'Escape' && activePanel) {
-        setActivePanel(null)
+        dismissPanel()
         return
       }
       if (phase === 'inside') {
-        const match = SANCTUARY_STATIONS.find((s) => s.shortcut === e.key)
-        if (match) {
-          setActivePanel((prev) => (prev === match.id ? null : match.id))
-        }
+        const match = ARTWORKS.find((a) => a.shortcut === e.key)
+        if (match) visitArtwork(match.id, { toggle: true })
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [phase, activePanel, setActivePanel])
+  }, [phase, activePanel, dismissPanel, visitArtwork])
 
   return (
     <div className="pointer-events-none absolute inset-0 z-30 flex flex-col justify-between p-4 sm:p-6">
@@ -221,24 +282,46 @@ function HUD() {
         {/* Inside Quick Navigation */}
         {phase === 'inside' ? (
           <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
-            {SANCTUARY_STATIONS.map((station) => {
-              const selected = activePanel === station.id
+            <div className="flex items-center gap-1 rounded-lg border border-stone-700/50 bg-[#0d1017]/80 p-1 backdrop-blur-md">
+              <span className="hidden px-2 font-mono text-[10px] tracking-wider text-stone-500 uppercase sm:inline">
+                Projects
+              </span>
+              {ARTWORKS.filter((a) => a.kind === 'project').map((art) => {
+                const selected = activePanel === art.id
+                return (
+                  <button
+                    key={art.id}
+                    type="button"
+                    title={art.label}
+                    aria-label={`Go to ${art.label}`}
+                    onClick={() => visitArtwork(art.id, { toggle: true })}
+                    className={`h-6 w-6 cursor-pointer rounded-md border font-mono text-[11px] font-medium transition sm:h-7 sm:w-7 ${
+                      selected
+                        ? 'border-[#c8a464]/65 bg-[#1b1610] text-[#ebd4a4]'
+                        : 'border-transparent text-stone-300 hover:border-stone-600 hover:text-stone-100'
+                    }`}
+                  >
+                    {art.shortcut}
+                  </button>
+                )
+              })}
+            </div>
+            {ARTWORKS.filter((a) => a.kind !== 'project').map((art) => {
+              const selected = activePanel === art.id
               return (
                 <button
-                  key={station.id}
+                  key={art.id}
                   type="button"
-                  onClick={() =>
-                    setActivePanel(selected ? null : station.id)
-                  }
-                  className={`cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium backdrop-blur-md transition ${
+                  onClick={() => visitArtwork(art.id, { toggle: true })}
+                  className={`cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-medium backdrop-blur-md transition sm:px-3 sm:py-1.5 ${
                     selected
                       ? 'border-[#c8a464]/65 bg-[#1b1610]/90 text-[#ebd4a4]'
                       : 'border-stone-700/50 bg-[#0d1017]/80 text-stone-300 hover:border-stone-500 hover:text-stone-100'
                   }`}
                 >
-                  {station.label}
+                  {art.label}
                   <span className="ml-1.5 hidden font-mono text-[10px] text-stone-500 sm:inline">
-                    [{station.shortcut}]
+                    [{art.shortcut}]
                   </span>
                 </button>
               )
@@ -246,7 +329,7 @@ function HUD() {
             <button
               type="button"
               onClick={requestExit}
-              className="cursor-pointer rounded-lg border border-stone-700/50 bg-stone-900/75 px-3 py-1.5 font-mono text-[11px] font-medium text-stone-300 backdrop-blur-md transition hover:border-stone-500 hover:text-stone-100"
+              className="cursor-pointer rounded-lg border border-stone-700/50 bg-stone-900/75 px-2.5 py-1 font-mono text-[11px] font-medium text-stone-300 backdrop-blur-md transition hover:border-stone-500 hover:text-stone-100 sm:px-3 sm:py-1.5"
             >
               Exit
             </button>
@@ -291,7 +374,7 @@ function HUD() {
       ) : null}
 
       {/* Bottom Controls Strip */}
-      <div className="mx-auto w-[min(680px,94vw)]">
+      <div className={`mx-auto w-[min(680px,94vw)] ${phase === 'inside' && activePanel ? 'max-sm:hidden' : ''}`}>
         <div className="rounded-xl border border-stone-800/80 bg-[#0d1017]/78 px-4 py-2.5 backdrop-blur-md">
           {phase === 'outside' ? (
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-400">
@@ -309,10 +392,13 @@ function HUD() {
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-400">
               <div className="font-medium text-[#e6cca0]">
-                Select any pedestal artifact or press keys 1–4
+                <span className="sm:hidden">Drag to look • tap or gaze at a painting</span>
+                <span className="hidden sm:inline">
+                  Drag to look • WASD to walk • hold your gaze on a painting to open it
+                </span>
               </div>
-              <div className="font-mono text-[11px] text-stone-500">
-                Esc to close • Cursor to inspect hall
+              <div className="hidden font-mono text-[11px] text-stone-500 sm:block">
+                Q/E turn • 1–9 jump to a piece • Esc closes
               </div>
             </div>
           )}
@@ -326,6 +412,7 @@ export default function Experience() {
   return (
     <>
       <ExperienceCanvas />
+      <GazeReticle />
       <HUD />
     </>
   )

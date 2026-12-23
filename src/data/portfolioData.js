@@ -193,38 +193,3 @@ export const SKILL_GROUPS = [
     ],
   },
 ]
-
-export const SANCTUARY_STATIONS = [
-  {
-    id: 'projects',
-    label: 'Projects',
-    subtitle: '6 Pinned Builds',
-    shortcut: '1',
-    position: [-3.35, 1.48, -5.1],
-    color: '#c8a464',
-  },
-  {
-    id: 'about',
-    label: 'About',
-    subtitle: 'Engineer Codex',
-    shortcut: '2',
-    position: [-1.12, 1.44, -5.75],
-    color: '#9ca88f',
-  },
-  {
-    id: 'skills',
-    label: 'Skills',
-    subtitle: 'Hardware & Stack',
-    shortcut: '3',
-    position: [1.12, 1.44, -5.75],
-    color: '#d4a656',
-  },
-  {
-    id: 'contact',
-    label: 'Contact',
-    subtitle: 'Dispatch & Links',
-    shortcut: '4',
-    position: [3.35, 1.48, -5.1],
-    color: '#c28b6b',
-  },
-]

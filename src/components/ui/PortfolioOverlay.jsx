@@ -1,141 +1,145 @@
 import { AnimatePresence, motion as Motion } from 'framer-motion'
 import { useState } from 'react'
+import { ARTWORK_BY_ID } from '../../data/galleryLayout.js'
 import { PROFILE, PROJECTS, SKILL_GROUPS } from '../../data/portfolioData.js'
 import { useExperience } from '../../state/experienceContext.js'
 
-function PanelShell({ eyebrow, title, subtitle, onClose, children }) {
+function PanelShell({ eyebrow, title, subtitle, accent, onClose, onHover, footer, children }) {
   return (
-    <Motion.div
-      className="pointer-events-auto flex max-h-[80dvh] w-[min(900px,94vw)] flex-col overflow-hidden rounded-2xl border border-stone-700/55 bg-[#0c0e14]/92 backdrop-blur-xl shadow-[0_24px_80px_rgba(0,0,0,0.75)]"
-      initial={{ opacity: 0, y: 18, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 10, scale: 0.98, transition: { duration: 0.16 } }}
-      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+    <Motion.aside
+      data-no-look
+      aria-label={title}
+      onPointerEnter={() => onHover(true)}
+      onPointerLeave={() => onHover(false)}
+      className="pointer-events-auto absolute flex flex-col overflow-hidden rounded-2xl border border-stone-700/55 bg-[#0c0e14]/92 shadow-[0_24px_80px_rgba(0,0,0,0.75)] backdrop-blur-xl max-sm:right-3 max-sm:bottom-3 max-sm:left-3 max-sm:max-h-[44dvh] sm:top-20 sm:right-5 sm:bottom-24 sm:w-[min(470px,calc(100vw-2.5rem))]"
+      initial={{ opacity: 0, x: 28, scale: 0.985 }}
+      animate={{ opacity: 1, x: 0, scale: 1 }}
+      exit={{ opacity: 0, x: 18, transition: { duration: 0.16 } }}
+      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
     >
-      <div className="flex items-start justify-between gap-4 border-b border-stone-800 px-6 py-5">
-        <div>
-          <div className="font-mono text-[11px] font-medium tracking-[0.18em] text-[#c8a464] uppercase">
+      <div
+        className="h-0.5 w-full shrink-0"
+        style={{ background: `linear-gradient(90deg, ${accent}, transparent)` }}
+      />
+      <div className="flex shrink-0 items-start justify-between gap-4 border-b border-stone-800 px-5 py-4">
+        <div className="min-w-0">
+          <div
+            className="font-mono text-[11px] font-medium tracking-[0.18em] uppercase"
+            style={{ color: accent }}
+          >
             {eyebrow}
           </div>
-          <h2 className="mt-1 font-serif text-xl font-semibold text-stone-100 sm:text-2xl">
-            {title}
-          </h2>
-          {subtitle ? (
-            <p className="mt-0.5 text-xs text-stone-400 sm:text-sm">{subtitle}</p>
-          ) : null}
+          <h2 className="mt-1 font-serif text-xl font-semibold text-stone-100">{title}</h2>
+          {subtitle ? <p className="mt-0.5 text-xs text-stone-400">{subtitle}</p> : null}
         </div>
         <button
           type="button"
           onClick={onClose}
-          className="cursor-pointer rounded-lg border border-stone-700/70 bg-stone-900/90 px-3.5 py-1.5 font-mono text-xs font-medium text-stone-200 transition hover:border-amber-200/40 hover:bg-stone-800"
+          className="shrink-0 cursor-pointer rounded-lg border border-stone-700/70 bg-stone-900/90 px-3 py-1.5 font-mono text-xs font-medium text-stone-200 transition hover:border-amber-200/40 hover:bg-stone-800"
         >
           Close [Esc]
         </button>
       </div>
-      <div className="portfolio-scroll overflow-y-auto px-6 py-5 text-sm leading-relaxed text-stone-300">
+      <div className="portfolio-scroll min-h-0 flex-1 overflow-y-auto px-5 py-4 text-sm leading-relaxed text-stone-300">
         {children}
       </div>
-    </Motion.div>
+      {footer ? (
+        <div className="shrink-0 border-t border-stone-800 bg-[#090b10]/70 px-5 py-3">{footer}</div>
+      ) : null}
+    </Motion.aside>
   )
 }
 
-function ProjectsPanel() {
-  const [selectedId, setSelectedId] = useState(PROJECTS[0].id)
-  const selected = PROJECTS.find((p) => p.id === selectedId) || PROJECTS[0]
-
+function ExternalLink({ href, children, primary = false }) {
   return (
-    <div className="grid gap-5 lg:grid-cols-[270px_1fr]">
-      {/* Project Selector List */}
-      <div className="portfolio-scroll flex flex-col gap-2 lg:max-h-[54dvh] lg:overflow-y-auto lg:pr-1">
-        {PROJECTS.map((project, idx) => {
-          const active = project.id === selected.id
-          return (
-            <button
-              key={project.id}
-              type="button"
-              onClick={() => setSelectedId(project.id)}
-              className={`cursor-pointer rounded-xl border p-3.5 text-left transition ${
-                active
-                  ? 'border-[#c8a464]/60 bg-[#171512]'
-                  : 'border-stone-800/90 bg-stone-950/50 hover:border-stone-700 hover:bg-stone-900/60'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-medium text-stone-100">{project.title}</span>
-                <span className="font-mono text-[10px] text-stone-500">
-                  0{idx + 1}
-                </span>
-              </div>
-              <div className="mt-1 text-[11px] text-stone-400">
-                {project.category} • {project.year}
-              </div>
-            </button>
-          )
-        })}
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className={
+        primary
+          ? 'rounded-lg border border-[#c8a464]/55 bg-[#1a1610] px-3 py-1.5 font-mono text-xs font-medium text-[#ebd4a4] transition hover:border-[#c8a464] hover:bg-[#241e14]'
+          : 'rounded-lg border border-stone-700 bg-stone-900 px-3 py-1.5 font-mono text-xs font-medium text-stone-200 transition hover:border-stone-500 hover:bg-stone-800'
+      }
+    >
+      {children} ↗
+    </a>
+  )
+}
+
+function ProjectDetail({ project }) {
+  return (
+    <div>
+      <span
+        className="inline-block rounded-md border border-stone-700/70 bg-stone-900 px-2.5 py-0.5 font-mono text-[10px] font-medium tracking-wider uppercase"
+        style={{ color: project.accent }}
+      >
+        {project.category} · {project.year}
+      </span>
+      <p className="mt-3 text-sm text-stone-200">{project.summary}</p>
+
+      <div className="mt-4 font-mono text-[10px] tracking-[0.16em] text-stone-500 uppercase">
+        Under the hood
+      </div>
+      <ul className="mt-2 space-y-2.5 text-xs leading-relaxed text-stone-300/90">
+        {project.highlights.map((item) => (
+          <li key={item} className="flex gap-2.5">
+            <span
+              className="mt-1.5 h-1.5 w-1.5 shrink-0 rotate-45"
+              style={{ backgroundColor: project.accent }}
+            />
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+
+      <div className="mt-4 font-mono text-[10px] tracking-[0.16em] text-stone-500 uppercase">
+        Stack
+      </div>
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {project.stack.map((tech) => (
+          <span
+            key={tech}
+            className="rounded-md border border-stone-800 bg-stone-900/90 px-2.5 py-1 font-mono text-[11px] text-stone-300"
+          >
+            {tech}
+          </span>
+        ))}
       </div>
 
-      {/* Selected Project Detail */}
-      <div className="rounded-xl border border-stone-800 bg-stone-950/60 p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <span
-              className="inline-block rounded-md border border-stone-700/70 bg-stone-900 px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider"
-              style={{ color: selected.accent }}
-            >
-              {selected.category}
-            </span>
-            <h3 className="mt-2 font-serif text-lg font-semibold text-stone-100">
-              {selected.title}
-            </h3>
-            <p className="text-xs text-stone-400">{selected.subtitle}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <a
-              href={selected.repoUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-lg border border-[#c8a464]/50 bg-[#1a1610] px-3 py-1.5 font-mono text-xs font-medium text-[#ebd4a4] transition hover:border-[#c8a464] hover:bg-[#241e14]"
-            >
-              {selected.repoLabel} ↗
-            </a>
-            {selected.secondaryUrl ? (
-              <a
-                href={selected.secondaryUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="rounded-lg border border-stone-700 bg-stone-900 px-3 py-1.5 font-mono text-xs font-medium text-stone-200 transition hover:border-stone-500 hover:bg-stone-800"
-              >
-                {selected.secondaryLabel} ↗
-              </a>
-            ) : null}
-          </div>
-        </div>
-
-        <p className="mt-4 text-sm text-stone-300">{selected.summary}</p>
-
-        <ul className="mt-4 space-y-2 text-xs leading-relaxed text-stone-300/90 sm:text-sm">
-          {selected.highlights.map((item, idx) => (
-            <li key={idx} className="flex gap-2.5">
-              <span
-                className="mt-2 h-1.5 w-1.5 shrink-0 rotate-45"
-                style={{ backgroundColor: selected.accent }}
-              />
-              <span>{item}</span>
-            </li>
-          ))}
-        </ul>
-
-        <div className="mt-5 flex flex-wrap gap-1.5">
-          {selected.stack.map((tech) => (
-            <span
-              key={tech}
-              className="rounded-md border border-stone-800 bg-stone-900/90 px-2.5 py-1 font-mono text-[11px] text-stone-300"
-            >
-              {tech}
-            </span>
-          ))}
-        </div>
+      <div className="mt-5 font-mono text-[10px] tracking-[0.16em] text-stone-500 uppercase">
+        Links
       </div>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <ExternalLink href={project.repoUrl} primary>
+          {project.repoLabel}
+        </ExternalLink>
+        {project.secondaryUrl ? (
+          <ExternalLink href={project.secondaryUrl}>{project.secondaryLabel}</ExternalLink>
+        ) : null}
+        <ExternalLink href={PROFILE.links.githubPrimary}>@{PROFILE.handle}</ExternalLink>
+      </div>
+    </div>
+  )
+}
+
+function ProjectFooter({ projectIndex }) {
+  const { visitArtwork } = useExperience()
+  const prev = PROJECTS[projectIndex - 1]
+  const next = PROJECTS[projectIndex + 1]
+  const btn =
+    'cursor-pointer rounded-lg border border-stone-700/70 bg-stone-900/80 px-3 py-1.5 text-xs font-medium text-stone-200 transition hover:border-stone-500 hover:bg-stone-800 disabled:cursor-default disabled:opacity-30 disabled:hover:border-stone-700/70 disabled:hover:bg-stone-900/80'
+  return (
+    <div className="flex items-center justify-between gap-2">
+      <button type="button" disabled={!prev} onClick={() => prev && visitArtwork(prev.id)} className={btn}>
+        ← {prev ? prev.title.split(' (')[0] : 'Start'}
+      </button>
+      <span className="font-mono text-[11px] text-stone-500">
+        {projectIndex + 1} / {PROJECTS.length}
+      </span>
+      <button type="button" disabled={!next} onClick={() => next && visitArtwork(next.id)} className={btn}>
+        {next ? next.title.split(' (')[0] : 'End'} →
+      </button>
     </div>
   )
 }
@@ -149,7 +153,7 @@ function AboutPanel() {
         ))}
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3">
         {PROFILE.highlights.map((item) => (
           <div
             key={item.label}
@@ -168,7 +172,7 @@ function AboutPanel() {
 
 function SkillsPanel() {
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid gap-3">
       {SKILL_GROUPS.map((group) => (
         <div
           key={group.title}
@@ -212,7 +216,7 @@ function ContactPanel() {
   }
 
   return (
-    <div className="grid gap-5 sm:grid-cols-2">
+    <div className="grid gap-4">
       <div className="space-y-3">
         <div className="rounded-xl border border-stone-800 bg-stone-950/60 p-4">
           <div className="font-mono text-[11px] font-medium tracking-wider text-[#c8a464] uppercase">
@@ -308,50 +312,64 @@ function ContactPanel() {
   )
 }
 
-const PANEL_META = {
-  projects: {
-    eyebrow: 'Pinned Solo Work',
-    title: 'Pinned Projects',
-    subtitle: '6 solo builds from @C0841t-81u3 — QNX 8.0 RTOS, Rust/Bevy sim, C++20 engine, P-384 RFID, Godot & Java 25 CLI',
-  },
-  about: {
-    eyebrow: 'Engineer Profile',
-    title: PROFILE.name,
-    subtitle: PROFILE.institution,
-  },
-  skills: {
-    eyebrow: 'Technical Stack',
-    title: 'Skills & Tooling',
-    subtitle: 'Low-level systems, hardware security, 3D engines & full-stack tooling',
-  },
-  contact: {
-    eyebrow: 'Get in Touch',
-    title: 'Contact & Repositories',
-    subtitle: PROFILE.location,
-  },
+const ABOUT_META = {
+  eyebrow: 'Engineer Profile',
+  title: PROFILE.name,
+  subtitle: PROFILE.institution,
+}
+const SKILLS_META = {
+  eyebrow: 'Technical Stack',
+  title: 'Skills & Tooling',
+  subtitle: 'Low-level systems, hardware security, 3D engines & full-stack tooling',
+}
+const CONTACT_META = {
+  eyebrow: 'Get in Touch',
+  title: 'Contact & Repositories',
+  subtitle: PROFILE.location,
 }
 
-export default function PortfolioOverlay() {
-  const { activePanel, setActivePanel, phase } = useExperience()
+function describe(art) {
+  if (art.kind === 'project') {
+    const project = PROJECTS[art.projectIndex]
+    return {
+      eyebrow: `Project ${String(art.projectIndex + 1).padStart(2, '0')} / ${String(PROJECTS.length).padStart(2, '0')}`,
+      title: project.title,
+      subtitle: project.subtitle,
+      accent: project.accent,
+      body: <ProjectDetail project={project} />,
+      footer: <ProjectFooter projectIndex={art.projectIndex} />,
+    }
+  }
+  if (art.kind === 'about') return { ...ABOUT_META, accent: art.accent, body: <AboutPanel /> }
+  if (art.kind === 'skills') return { ...SKILLS_META, accent: art.accent, body: <SkillsPanel /> }
+  return { ...CONTACT_META, accent: art.accent, body: <ContactPanel /> }
+}
 
-  const open = phase === 'inside' && !!activePanel && !!PANEL_META[activePanel]
-  const meta = activePanel ? PANEL_META[activePanel] : null
+/** Detail card that pops up beside the painting the visitor is looking at. */
+export default function PortfolioOverlay() {
+  const { activePanel, dismissPanel, phase, panelHoverRef } = useExperience()
+
+  const art = activePanel ? ARTWORK_BY_ID[activePanel] : null
+  const open = phase === 'inside' && !!art
+  const view = open ? describe(art) : null
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-40 grid place-items-center p-4">
-      <AnimatePresence>
-        {open && meta ? (
+    <div className="pointer-events-none absolute inset-0 z-40">
+      <AnimatePresence mode="wait">
+        {view ? (
           <PanelShell
-            key={activePanel}
-            eyebrow={meta.eyebrow}
-            title={meta.title}
-            subtitle={meta.subtitle}
-            onClose={() => setActivePanel(null)}
+            key={art.id}
+            eyebrow={view.eyebrow}
+            title={view.title}
+            subtitle={view.subtitle}
+            accent={view.accent}
+            footer={view.footer}
+            onClose={dismissPanel}
+            onHover={(hovering) => {
+              panelHoverRef.current = hovering
+            }}
           >
-            {activePanel === 'projects' ? <ProjectsPanel /> : null}
-            {activePanel === 'about' ? <AboutPanel /> : null}
-            {activePanel === 'skills' ? <SkillsPanel /> : null}
-            {activePanel === 'contact' ? <ContactPanel /> : null}
+            {view.body}
           </PanelShell>
         ) : null}
       </AnimatePresence>

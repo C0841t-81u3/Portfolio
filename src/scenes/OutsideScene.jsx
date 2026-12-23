@@ -719,10 +719,12 @@ export default function OutsideScene({ transitionRef }) {
       const s = THREE.MathUtils.clamp(scroll?.offset ?? 0, 0, 1)
       const reveal = THREE.MathUtils.smootherstep(s, 0.0, 1.0)
 
-      const { forward, backward, left, right, sprint } = getKeys()
+      const { forward, backward, left, right, turnLeft, turnRight, sprint } = getKeys()
       const moveSpeed = sprint ? 7.5 : 4.2
-      if (forward || backward || left || right) {
-        const dx = (right ? 1 : 0) - (left ? 1 : 0)
+      const strafeL = left || turnLeft
+      const strafeR = right || turnRight
+      if (forward || backward || strafeL || strafeR) {
+        const dx = (strafeR ? 1 : 0) - (strafeL ? 1 : 0)
         const dz = (backward ? 1 : 0) - (forward ? 1 : 0)
         manualOffset.current.x = THREE.MathUtils.clamp(
           manualOffset.current.x + dx * moveSpeed * safeDt,

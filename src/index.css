@@ -54,3 +54,20 @@ body {
 .portfolio-scroll::-webkit-scrollbar-thumb:hover {
   background: rgba(200, 164, 100, 0.55);
 }
+
+/* Gaze reticle: ring fills while the visitor holds a painting in view */
+@keyframes gaze-fill {
+  from {
+    stroke-dashoffset: 138.2;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Inside the sanctuary the hidden scroll layer must not steal touch drags meant for looking around */
+body[data-phase='inside'] .hide-scrollbars,
+body[data-phase='inside'] .hide-scrollbars * {
+  touch-action: none;
+  overflow: hidden;
+}
