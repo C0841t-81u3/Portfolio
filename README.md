@@ -1,37 +1,94 @@
-# Abel Alemayehu — Interactive 3D Cathedral Portfolio
+# Abel Alemayehu — The N0t W0rk!ng Kingdom
 
-An interactive 3D developer portfolio built with **React 19**, **Vite 8**, **Three.js**, **React Three Fiber**, **Drei**, **Postprocessing**, **GSAP**, **Framer Motion**, **Howler.js**, and **Tailwind CSS v4**.
+A walkable 3D portfolio. A visitor crosses the courtyard of a Gondar-style castle, goes through the gate, and follows one long hall through every chapter of the portfolio to the throne.
 
-Visitors approach a moonlit Gothic cathedral (`public/model.glb`) across a textured cobblestone courtyard via scroll or WASD movement, open the double oak-and-iron cathedral gates, and step into a dark marble and limestone **Grand Sanctuary** housing four bespoke interactive 3D engineering artifacts (**Projects**, **About**, **Skills**, and **Contact**).
+Built with React 19, Vite 8, Three.js, React Three Fiber, Postprocessing, Framer Motion, Howler and Tailwind CSS 4.
 
-## Features
+## The route
 
-- **Textured Gothic Cathedral & Courtyard (`OutsideScene.jsx`)**: Custom seamless PBR textures (`stone_wall`, `dark_stone`, `slate_roof`, `cobblestone`, `oak_wood`, `wrought_iron`, `aged_brass`, `stained_glass`, and `moon_albedo`) with world-scale tangent-aligned UV projection on `model.glb`, flanked by procedural GLSL volumetric fire braziers and wall torches (`RealisticFire.jsx`) with glowing charcoal ember beds, rising sparks, smoke wisps, and flickering firelight.
-- **Seamless Threshold Transition (`Experience.jsx`)**: Unified `ACESFilmicToneMapping` exposure, fog, and background interpolation across exterior and interior realms, with offline procedural IBL (`<Lightformer>`).
-- **Grand Sanctuary (`InsideScene.jsx`)**: Honed Nero Marquina marble floor with inlaid brass compass rings, leaded stained-glass rose window with wrought-iron tracery, flickering wall torch sconces, and four purpose-built 3D artifacts on stepped stone-and-marble pedestals: a live-updating rectangular `0`/`1` binary matrix plate (**Projects**), an illuminated oak-and-parchment engineer codex (**About**), a gold-traced silicon processor module (**Skills**), and a pulsing brass telegraph dispatch terminal (**Contact**).
-- **Pinned Solo Portfolio Showcase (`PortfolioOverlay.jsx` & `portfolioData.js`)**:
-  - **Projects (Pinned on `@C0841t-81u3`)**: Neutrino ADAS, Asterisk, Irige Game Engine, jovani-Card (AegisCard v2.0), Wraith Run, and SpringForge.
-  - **About**, **Skills**, and **Contact** panels with keyboard shortcuts (`1`–`4`, `Esc`), direct GitHub/LinkedIn/X/Email links, and a quick-note clipboard/email composer.
-- **Pipe Organ Spatial Soundscape (`public/audio/` & `useAudio.js`)**: Courtyard night wind and stone-muffled cathedral pipe organ crossfading into a full stereo Gothic pipe organ chorale inside the Sanctuary (with bronze bell resolution chime and heavy oak gate foley), strictly gated to pause/suspend whenever you leave the browser tab (`visibilitychange` / `pagehide` / `freeze`).
+| | Chapter | What is there |
+| --- | --- | --- |
+| | Courtyard (አደባባይ) | Castle, stelae, braziers, the gate |
+| ፩ | About Me (ስለ እኔ) | Profile painting and the engineer's codex |
+| ፪ | Skills (ክህሎቶች) | A carved stele for each technical group, then business skills |
+| ፫ | Projects (ሥራዎች) | Six framed works along the walls |
+| ፬ | Certificates (የምስክር ወረቀቶች) | Framed certificates |
+| ፭ | Awards (ሽልማቶች) | Pedestals |
+| ፮ | The Throne (ዙፋን) | Contact |
 
 ## Controls
 
-| Input | Action |
-| --- | --- |
-| **Scroll** or **W A S D / Arrow Keys** | Walk the courtyard (`Shift` to sprint) |
-| **Click Gate** or **Enter the Cathedral** | Unlatch the oak-and-iron gates and glide inside |
-| **Click Pedestal** or **Keys `1`–`4`** | Open Projects, About, Skills, or Contact |
-| **`Esc`** | Close active portfolio panel |
-| **Exit** (top-right inside) | Return to the exterior courtyard |
+| Device | Walk | Look | Read |
+| --- | --- | --- | --- |
+| Keyboard and mouse | `W A S D` or arrows, `Shift` to run, scroll, or click the floor | Drag | `E` / `Enter`, or click the piece |
+| Phone and tablet | Thumb stick (push fully to run) or tap the floor | Swipe | Tap the piece or the "Read" button |
+| Gamepad | Left stick | Right stick | `A` to read, `B` to close |
 
-## Getting Started
+Keys `1`–`7` and the bar at the bottom jump to a chapter. `Esc` closes a panel. The panel's previous and next buttons give a guided tour.
+
+## Adding your content
+
+Everything is in `src/data/portfolioData.js`. Certificates, awards and business skills are empty, so the castle shows reserved places for them.
+
+```js
+export const BUSINESS_SKILLS = [
+  { title: 'Group name', skills: ['Skill one', 'Skill two'] },
+]
+export const CERTIFICATES = [
+  { title: 'Certificate name', issuer: 'Who issued it', year: '2026', summary: 'One or two sentences.', url: 'https://...' },
+]
+export const AWARDS = [
+  { title: 'Award name', issuer: 'Who gave it', year: '2026', summary: 'One or two sentences.', url: 'https://...' },
+]
+```
+
+The hall grows longer as you add entries. Certificate frames are drawn from this text; scanned images are not supported yet.
+
+## Layout of the code
+
+| Path | Purpose |
+| --- | --- |
+| `src/game/` | Hall layout and walkable area, shared player state, input, panel sizing |
+| `src/three/` | Character, camera, courtyard, hall, throne room, materials, lights, sky |
+| `src/components/ui/` | Title screen, chapter bar, joystick, reading panels, loading screen |
+
+Positions are set in `src/game/layout.js`.
+
+## The character
+
+`public/models/visitor.glb` (`visitor-sm.glb` for phones) is a character from [Mixamo](https://www.mixamo.com) with idle, walk, run and bow animations, compressed with meshopt. `src/three/Character.jsx` expects clips named `idle`, `walk`, `run` and `bow`.
+
+Mixamo content may be used in a project but not handed out as separate asset files. Think about this before you publish the repository.
+
+## Textures and assets
+
+The files in `public/textures/ph/` are real material scans, converted to WebP. `sm/` holds 512 px copies for phones. Each set has a colour (`_diff`), normal (`_nor`) and occlusion/roughness/metal (`_arm`) map.
+
+| File name here | Source asset | Used on |
+| --- | --- | --- |
+| `gondar_wall`, `trim_stone`, `tuff_wall`, `carved_rock`, `monastery_floor`, `courtyard`, `throne_floor` | Poly Haven stone scans | Walls, floors, pillars, stelae, hills |
+| `gate_wood`, `throne_wood`, `thatch`, `aged_metal` | Poly Haven | Doors, furniture, hut roofs, iron |
+| `velvet` | Poly Haven `velour_velvet` | Throne cushions, canopy, umbrellas |
+| `linen` | Poly Haven `rough_linen` | Painting and banner canvas |
+| `leather` | Poly Haven `brown_leather` | Codex |
+| `curls` | Poly Haven `curly_teddy_natural` | Window panes |
+| `bark` | Poly Haven `bark_brown_02` | Acacia trunks |
+| `weave` | Poly Haven `dirty_carpet` | Carpet weave |
+| `gold` | ambientCG `Metal048A` | Throne, crosses, lettering, fire bowls |
+| `leaves.webp` | Ash leaves from [`@dgreenheck/ez-tree`](https://github.com/dgreenheck/ez-tree) | Acacia crowns |
+
+[Poly Haven](https://polyhaven.com) and [ambientCG](https://ambientcg.com) assets are CC0. The leaf image is MIT licensed (`LEAVES-LICENSE.txt`, keep it with the file).
+
+Flames, the sky, stars and the woven tibeb patterns are still drawn by code.
+
+`public/model.glb` and `castle_clude-ai.blend` belong to the earlier cathedral version and are no longer loaded. You can delete them if you do not want to keep them.
+
+## Running it
 
 ```bash
 npm install
 npm run dev
 ```
-
-### Production Build, Lint & Vercel Deployment
 
 ```bash
 npm run lint
@@ -39,4 +96,4 @@ npm run build
 npm run preview
 ```
 
-Configured for zero-config **Vercel** static Vite deployment via `vercel.json` (SPA rewrite + immutable caching for `/assets/`, `/textures/`, `/audio/`, and `/model.glb`).
+Deploys to Vercel as a static Vite site (`vercel.json`).

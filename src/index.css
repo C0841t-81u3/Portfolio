@@ -10,26 +10,41 @@ html,
 body,
 #root {
   height: 100%;
-  background-color: #0b0e16;
+  background-color: #120b07;
 }
 
 body {
   margin: 0;
   overflow: hidden;
+  overscroll-behavior: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
   font-family: var(--font-sans);
 }
 
-/* Hide Drei ScrollControls' native scrollbar so the 3D viewport stays clean */
-.hide-scrollbars,
-.hide-scrollbars * {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+.ethiopic {
+  font-family: "Noto Serif Ethiopic", "Abyssinica SIL", serif;
 }
 
-.hide-scrollbars *::-webkit-scrollbar {
+.hide-scrollbar {
+  scrollbar-width: none;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
   display: none;
-  width: 0;
-  height: 0;
+}
+
+/* A woven border in the manner of tibeb */
+.tibeb {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 5px, #e2b34a 5px 9px, transparent 9px 11px, #2f7a4d 11px 13px, transparent 13px 18px),
+    #7d1d1b;
+  border-block: 1px solid #d6a43c;
+}
+
+.safe-area {
+  padding: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right))
+    max(0.75rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
 }
 
 /* Subtle dark obsidian scrollbar for inner portfolio panels */
@@ -53,21 +68,4 @@ body {
 
 .portfolio-scroll::-webkit-scrollbar-thumb:hover {
   background: rgba(200, 164, 100, 0.55);
-}
-
-/* Gaze reticle: ring fills while the visitor holds a painting in view */
-@keyframes gaze-fill {
-  from {
-    stroke-dashoffset: 138.2;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-/* Inside the sanctuary the hidden scroll layer must not steal touch drags meant for looking around */
-body[data-phase='inside'] .hide-scrollbars,
-body[data-phase='inside'] .hide-scrollbars * {
-  touch-action: none;
-  overflow: hidden;
 }

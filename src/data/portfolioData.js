@@ -193,3 +193,15 @@ export const SKILL_GROUPS = [
     ],
   },
 ]
+
+/*
+ * The three halls below are waiting for content. Add entries here and the castle
+ * hangs them automatically (the hall grows longer if it needs to).
+ *
+ * BUSINESS_SKILLS: { title: 'Leadership', skills: ['...', '...'] }
+ * CERTIFICATES:    { title: '...', issuer: '...', year: '2026', summary: '...', url: 'https://...' }
+ * AWARDS:          { title: '...', issuer: '...', year: '2026', summary: '...', url: 'https://...' }
+ */
+export const BUSINESS_SKILLS = []
+export const CERTIFICATES = []
+export const AWARDS = []

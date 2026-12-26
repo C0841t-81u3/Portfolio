@@ -1,66 +1,42 @@
 import { useProgress } from '@react-three/drei'
 import { AnimatePresence, motion as Motion } from 'framer-motion'
-import { useEffect, useState } from 'react'
 import { PROFILE } from '../../data/portfolioData.js'
+import { useExperience } from '../../state/experienceContext.js'
 
 export default function LoadingScreen() {
-  const { active, progress, item, loaded, total } = useProgress()
-  const [forceReady, setForceReady] = useState(false)
-
-  // Safety timeout so the loader never stalls if cached assets resolve immediately
-  useEffect(() => {
-    const timer = setTimeout(() => setForceReady(true), 4500)
-    return () => clearTimeout(timer)
-  }, [])
-
-  const ratioPct = total > 0 ? (loaded / total) * 100 : 0
-  const rawPct = total > 0 ? Math.max(progress || 0, ratioPct) : forceReady ? 100 : 18
-  const pct = Math.min(100, Math.max(0, rawPct))
-  const visible = !forceReady && (active || (total > 0 && pct < 100))
+  const { ready } = useExperience()
+  const { loaded, total } = useProgress()
+  const pct = ready ? 100 : total > 0 ? Math.min(96, (loaded / total) * 96) : 4
 
   return (
     <AnimatePresence>
-      {visible ? (
+      {ready ? null : (
         <Motion.div
-          className="pointer-events-auto absolute inset-0 z-50 grid place-items-center bg-[#090c14]/95 backdrop-blur-md"
-          initial={{ opacity: 1 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0, transition: { duration: 0.4 } }}
+          data-no-look
+          className="absolute inset-0 z-50 grid place-items-center bg-[#120b07]"
+          exit={{ opacity: 0, transition: { duration: 0.7 } }}
         >
-          <div className="w-[min(480px,92vw)] rounded-2xl border border-stone-700/50 bg-[#0e121b] p-6 shadow-2xl">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <div className="font-mono text-[11px] font-medium tracking-[0.18em] text-[#c8a464] uppercase">
-                  {PROFILE.name}
-                </div>
-                <div className="mt-1 font-serif text-lg font-semibold text-stone-100">
-                  Loading Cathedral Grounds
-                </div>
-                <div className="mt-1 text-xs text-stone-400">
-                  {item ? item.split('/').at(-1) : 'Preparing stone masonry & shaders'}
-                  {total > 0 ? ` • ${loaded}/${total}` : ''}
-                </div>
-              </div>
-              <div className="font-mono text-xs font-medium tabular-nums text-stone-300">
-                {pct.toFixed(0)}%
-              </div>
+          <div className="w-[min(420px,86vw)] text-center">
+            <div className="ethiopic text-3xl text-[#e2b35a]">እንኳን ደህና መጡ</div>
+            <div className="mt-3 font-serif text-xl font-semibold tracking-wide text-stone-100">
+              {PROFILE.name}
             </div>
-
-            <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-stone-800">
-              <Motion.div
-                className="h-full rounded-full bg-[#c8a464]"
-                initial={{ width: '0%' }}
-                animate={{ width: `${pct}%` }}
-                transition={{ type: 'spring', stiffness: 120, damping: 22 }}
-              />
+            <div className="tibeb mx-auto mt-5 h-2.5 w-full" />
+            <div
+              className="mt-6 h-1 overflow-hidden rounded-full bg-stone-800"
+              role="progressbar"
+              aria-valuenow={Math.round(pct)}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
+              <div className="h-full rounded-full bg-[#d8a74e] transition-[width] duration-500" style={{ width: `${pct}%` }} />
             </div>
-
-            <div className="mt-4 text-[11px] text-stone-500">
-              Scroll or use WASD to walk the courtyard, then click the oak gate to enter.
+            <div className="mt-3 font-mono text-[11px] tracking-wider text-stone-400 uppercase">
+              Raising the castle stones · {Math.round(pct)}%
             </div>
           </div>
         </Motion.div>
-      ) : null}
+      )}
     </AnimatePresence>
   )
 }

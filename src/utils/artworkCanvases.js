@@ -1,7 +1,7 @@
 import * as THREE from 'three'
-import { PROFILE, SKILL_GROUPS } from '../data/portfolioData.js'
+import { PROFILE } from '../data/portfolioData.js'
 
-const SERIF = 'Georgia, "Palatino Linotype", "Book Antiqua", serif'
+const SERIF = '"Cinzel", Georgia, "Palatino Linotype", "Book Antiqua", serif'
 const MONO = '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace'
 
 function seeded(seed) {
@@ -649,109 +649,6 @@ export function createAboutPainting(accent = '#9ca88f') {
   return toTexture(canvas)
 }
 
-/** Portrait silicon-die painting for the Skills panel. */
-export function createSkillsPainting(accent = '#d4a656') {
-  const w = 768
-  const h = 1014
-  const { canvas, ctx } = makeCanvas(w, h)
-  paintGround(ctx, w, h, accent, 523)
-
-  const cx = w / 2
-  const cy = 400
-  const die = 250
-  ctx.strokeStyle = rgba('#d8ac56', 0.8)
-  ctx.lineWidth = 3
-  for (let i = 0; i < 15; i++) {
-    const o = -die / 2 + 18 + i * ((die - 36) / 14)
-    ctx.beginPath()
-    ctx.moveTo(cx + o, cy - die / 2)
-    ctx.lineTo(cx + o, cy - die / 2 - 110)
-    ctx.moveTo(cx + o, cy + die / 2)
-    ctx.lineTo(cx + o, cy + die / 2 + 110)
-    ctx.moveTo(cx - die / 2, cy + o)
-    ctx.lineTo(cx - die / 2 - 110, cy + o)
-    ctx.moveTo(cx + die / 2, cy + o)
-    ctx.lineTo(cx + die / 2 + 110, cy + o)
-    ctx.stroke()
-  }
-  ctx.fillStyle = '#1a1710'
-  ctx.fillRect(cx - die / 2, cy - die / 2, die, die)
-  ctx.strokeStyle = '#e3c07a'
-  ctx.lineWidth = 4
-  ctx.strokeRect(cx - die / 2, cy - die / 2, die, die)
-  ctx.fillStyle = '#7fb4de'
-  ctx.fillRect(cx - 62, cy - 62, 124, 124)
-  ctx.strokeStyle = '#d6ecff'
-  ctx.lineWidth = 2
-  ctx.strokeRect(cx - 62, cy - 62, 124, 124)
-  ctx.fillStyle = '#10243a'
-  ctx.font = `bold 34px ${MONO}`
-  ctx.textAlign = 'center'
-  ctx.fillText('CPU', cx, cy + 12)
-
-  ctx.font = `600 24px ${MONO}`
-  SKILL_GROUPS.forEach((group, i) => {
-    const y = 760 + i * 52
-    ctx.fillStyle = group.accent
-    ctx.save()
-    ctx.translate(96, y - 8)
-    ctx.rotate(Math.PI / 4)
-    ctx.fillRect(-7, -7, 14, 14)
-    ctx.restore()
-    ctx.fillStyle = rgba('#f4ead6', 0.88)
-    ctx.textAlign = 'left'
-    ctx.fillText(group.title.length > 30 ? `${group.title.slice(0, 29)}…` : group.title, 124, y)
-  })
-  ctx.textAlign = 'center'
-  ctx.fillStyle = rgba('#d9b66c', 0.9)
-  ctx.font = `italic 30px ${SERIF}`
-  ctx.fillText('Hardware & Stack', cx, 975)
-  paintKeyline(ctx, w, h, accent)
-  return toTexture(canvas)
-}
-
-/** Wide inscription plaque for the Contact panel. */
-export function createContactPlaque(accent = '#c28b6b') {
-  const w = 1408
-  const h = 460
-  const { canvas, ctx } = makeCanvas(w, h)
-  paintGround(ctx, w, h, accent, 719)
-
-  ctx.textAlign = 'center'
-  ctx.fillStyle = rgba('#d9b66c', 0.95)
-  ctx.font = `600 34px ${MONO}`
-  ctx.fillText('SIGNAL  //  DISPATCH', w / 2, 92)
-
-  ctx.strokeStyle = rgba('#e8c688', 0.7)
-  ctx.lineWidth = 4
-  ctx.lineCap = 'round'
-  for (const side of [-1, 1]) {
-    for (let i = 1; i <= 3; i++) {
-      ctx.beginPath()
-      const r = 20 + i * 18
-      const baseX = w / 2 + side * 330
-      ctx.arc(baseX, 94, r, side === 1 ? -Math.PI * 0.35 : Math.PI * 0.65, side === 1 ? Math.PI * 0.35 : Math.PI * 1.35)
-      ctx.globalAlpha = 1 - i * 0.22
-      ctx.stroke()
-    }
-  }
-  ctx.globalAlpha = 1
-
-  ctx.fillStyle = '#f4ead6'
-  ctx.font = `bold 84px ${SERIF}`
-  ctx.fillText('Open Channel', w / 2, 220)
-
-  ctx.fillStyle = '#e8c688'
-  ctx.font = `600 40px ${MONO}`
-  ctx.fillText(PROFILE.links.email, w / 2, 304)
-
-  ctx.fillStyle = rgba('#aab4c4', 0.95)
-  ctx.font = `30px ${MONO}`
-  ctx.fillText('GITHUB   ·   LINKEDIN   ·   X', w / 2, 372)
-  paintKeyline(ctx, w, h, accent)
-  return toTexture(canvas)
-}
-
 /** Small brass-plate caption that sits under a painting. */
 export function createCaptionPlate(index, title, subtitle) {
   const w = 768
@@ -782,19 +679,4 @@ export function createCaptionPlate(index, title, subtitle) {
     ctx.fillText(ROMAN[index] ?? String(index + 1), w - 36, 80)
   }
   return toTexture(canvas)
-}
-
-/** Soft radial spill used behind a painting to suggest picture-lamp light on the wall. */
-export function createGlowTexture() {
-  const size = 256
-  const { canvas, ctx } = makeCanvas(size, size)
-  const g = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2)
-  g.addColorStop(0, 'rgba(255, 214, 140, 0.85)')
-  g.addColorStop(0.45, 'rgba(255, 190, 110, 0.32)')
-  g.addColorStop(1, 'rgba(255, 170, 80, 0)')
-  ctx.fillStyle = g
-  ctx.fillRect(0, 0, size, size)
-  const t = new THREE.CanvasTexture(canvas)
-  t.colorSpace = THREE.SRGBColorSpace
-  return t
 }

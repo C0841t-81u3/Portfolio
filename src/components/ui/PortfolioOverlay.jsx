@@ -1,26 +1,45 @@
 import { AnimatePresence, motion as Motion } from 'framer-motion'
-import { useState } from 'react'
-import { ARTWORK_BY_ID } from '../../data/galleryLayout.js'
-import { PROFILE, PROJECTS, SKILL_GROUPS } from '../../data/portfolioData.js'
+import { useEffect, useState } from 'react'
+import { EXHIBIT_BY_ID, TOUR } from '../../game/layout.js'
+import { panelMetrics } from '../../game/panel.js'
+import {
+  AWARDS,
+  BUSINESS_SKILLS,
+  CERTIFICATES,
+  PROFILE,
+  PROJECTS,
+  SKILL_GROUPS,
+} from '../../data/portfolioData.js'
 import { useExperience } from '../../state/experienceContext.js'
 
-function PanelShell({ eyebrow, title, subtitle, accent, onClose, onHover, footer, children }) {
+function usePanelMetrics() {
+  const read = () => panelMetrics(window.innerWidth, window.innerHeight)
+  const [metrics, setMetrics] = useState(read)
+  useEffect(() => {
+    const update = () => setMetrics(read())
+    window.addEventListener('resize', update)
+    return () => window.removeEventListener('resize', update)
+  }, [])
+  return metrics
+}
+
+function PanelShell({ eyebrow, title, subtitle, accent, onClose, footer, children }) {
+  const { side, bottom } = usePanelMetrics()
+  const style = side
+    ? { top: 12, right: 12, bottom: 12, width: side - 20 }
+    : { left: 8, right: 8, bottom: 8, height: bottom - 8 }
   return (
     <Motion.aside
       data-no-look
       aria-label={title}
-      onPointerEnter={() => onHover(true)}
-      onPointerLeave={() => onHover(false)}
-      className="pointer-events-auto absolute flex flex-col overflow-hidden rounded-2xl border border-stone-700/55 bg-[#0c0e14]/92 shadow-[0_24px_80px_rgba(0,0,0,0.75)] backdrop-blur-xl max-sm:right-3 max-sm:bottom-3 max-sm:left-3 max-sm:max-h-[44dvh] sm:top-20 sm:right-5 sm:bottom-24 sm:w-[min(470px,calc(100vw-2.5rem))]"
-      initial={{ opacity: 0, x: 28, scale: 0.985 }}
-      animate={{ opacity: 1, x: 0, scale: 1 }}
-      exit={{ opacity: 0, x: 18, transition: { duration: 0.16 } }}
+      style={style}
+      className="pointer-events-auto absolute flex flex-col overflow-hidden rounded-2xl border border-[#d8a74e]/35 bg-[#140d09]/94 shadow-[0_24px_80px_rgba(0,0,0,0.75)] backdrop-blur-xl"
+      initial={{ opacity: 0, x: side ? 28 : 0, y: side ? 0 : 40 }}
+      animate={{ opacity: 1, x: 0, y: 0 }}
+      exit={{ opacity: 0, x: side ? 18 : 0, y: side ? 0 : 30, transition: { duration: 0.16 } }}
       transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
     >
-      <div
-        className="h-0.5 w-full shrink-0"
-        style={{ background: `linear-gradient(90deg, ${accent}, transparent)` }}
-      />
+      <div className="tibeb h-2 w-full shrink-0" />
       <div className="flex shrink-0 items-start justify-between gap-4 border-b border-stone-800 px-5 py-4">
         <div className="min-w-0">
           <div
@@ -37,7 +56,7 @@ function PanelShell({ eyebrow, title, subtitle, accent, onClose, onHover, footer
           onClick={onClose}
           className="shrink-0 cursor-pointer rounded-lg border border-stone-700/70 bg-stone-900/90 px-3 py-1.5 font-mono text-xs font-medium text-stone-200 transition hover:border-amber-200/40 hover:bg-stone-800"
         >
-          Close [Esc]
+          Close
         </button>
       </div>
       <div className="portfolio-scroll min-h-0 flex-1 overflow-y-auto px-5 py-4 text-sm leading-relaxed text-stone-300">
@@ -123,22 +142,24 @@ function ProjectDetail({ project }) {
   )
 }
 
-function ProjectFooter({ projectIndex }) {
-  const { visitArtwork } = useExperience()
-  const prev = PROJECTS[projectIndex - 1]
-  const next = PROJECTS[projectIndex + 1]
+/** Previous / next buttons that walk the visitor through the whole castle. */
+function TourFooter({ id }) {
+  const { openExhibit } = useExperience()
+  const index = TOUR.findIndex((e) => e.id === (id === 'codex' ? 'about' : id))
+  const prev = TOUR[index - 1]
+  const next = TOUR[index + 1]
   const btn =
-    'cursor-pointer rounded-lg border border-stone-700/70 bg-stone-900/80 px-3 py-1.5 text-xs font-medium text-stone-200 transition hover:border-stone-500 hover:bg-stone-800 disabled:cursor-default disabled:opacity-30 disabled:hover:border-stone-700/70 disabled:hover:bg-stone-900/80'
+    'min-w-0 flex-1 cursor-pointer truncate rounded-lg border border-stone-700/70 bg-stone-900/80 px-3 py-2 text-xs font-medium text-stone-200 transition hover:border-[#d8a74e] disabled:cursor-default disabled:opacity-30'
   return (
-    <div className="flex items-center justify-between gap-2">
-      <button type="button" disabled={!prev} onClick={() => prev && visitArtwork(prev.id)} className={btn}>
-        ← {prev ? prev.title.split(' (')[0] : 'Start'}
+    <div className="flex items-center gap-2">
+      <button type="button" disabled={!prev} onClick={() => openExhibit(prev.id)} className={btn}>
+        ← {prev ? prev.title : 'Start'}
       </button>
-      <span className="font-mono text-[11px] text-stone-500">
-        {projectIndex + 1} / {PROJECTS.length}
+      <span className="shrink-0 font-mono text-[11px] text-stone-500">
+        {index + 1}/{TOUR.length}
       </span>
-      <button type="button" disabled={!next} onClick={() => next && visitArtwork(next.id)} className={btn}>
-        {next ? next.title.split(' (')[0] : 'End'} →
+      <button type="button" disabled={!next} onClick={() => openExhibit(next.id)} className={btn}>
+        {next ? next.title : 'End'} →
       </button>
     </div>
   )
@@ -170,33 +191,43 @@ function AboutPanel() {
   )
 }
 
-function SkillsPanel() {
+function SkillsPanel({ group }) {
   return (
-    <div className="grid gap-3">
-      {SKILL_GROUPS.map((group) => (
-        <div
-          key={group.title}
-          className="rounded-xl border border-stone-800 bg-stone-950/60 p-4"
+    <div className="flex flex-wrap gap-2">
+      {group.skills.map((skill) => (
+        <span
+          key={skill}
+          className="rounded-md border border-stone-800 bg-stone-900/90 px-3 py-1.5 font-mono text-xs text-stone-200"
         >
-          <div className="flex items-center gap-2">
-            <span
-              className="h-2 w-2 rotate-45"
-              style={{ backgroundColor: group.accent }}
-            />
-            <h3 className="font-medium text-stone-100">{group.title}</h3>
-          </div>
-          <div className="mt-3 flex flex-wrap gap-1.5">
-            {group.skills.map((skill) => (
-              <span
-                key={skill}
-                className="rounded-md border border-stone-800 bg-stone-900/90 px-2.5 py-1 font-mono text-xs text-stone-300"
-              >
-                {skill}
-              </span>
-            ))}
-          </div>
-        </div>
+          {skill}
+        </span>
       ))}
+    </div>
+  )
+}
+
+/** A hall whose contents have not been added yet. */
+function Pending({ what }) {
+  return (
+    <div className="rounded-xl border border-dashed border-[#d8a74e]/40 bg-stone-950/50 p-5">
+      <div className="ethiopic text-xl text-[#e8c277]">በቅርቡ</div>
+      <p className="mt-2 text-stone-300">
+        This place is reserved. {PROFILE.name.split(' ')[0]}’s {what} will be displayed here soon.
+      </p>
+    </div>
+  )
+}
+
+function RecordPanel({ item }) {
+  return (
+    <div className="space-y-4">
+      <p className="text-stone-200">{item.summary}</p>
+      <p className="font-mono text-xs text-stone-400">{[item.issuer, item.year].filter(Boolean).join(' · ')}</p>
+      {item.url ? (
+        <ExternalLink href={item.url} primary>
+          View
+        </ExternalLink>
+      ) : null}
     </div>
   )
 }
@@ -316,58 +347,66 @@ const ABOUT_META = {
   eyebrow: 'Engineer Profile',
   title: PROFILE.name,
   subtitle: PROFILE.institution,
-}
-const SKILLS_META = {
-  eyebrow: 'Technical Stack',
-  title: 'Skills & Tooling',
-  subtitle: 'Low-level systems, hardware security, 3D engines & full-stack tooling',
+  accent: '#d4a656',
 }
 const CONTACT_META = {
-  eyebrow: 'Get in Touch',
+  eyebrow: 'Petition the Throne',
   title: 'Contact & Repositories',
   subtitle: PROFILE.location,
+  accent: '#d4a656',
 }
 
-function describe(art) {
-  if (art.kind === 'project') {
-    const project = PROJECTS[art.projectIndex]
+function describe(exhibit) {
+  const { kind, index } = exhibit
+  if (kind === 'project') {
+    const project = PROJECTS[index]
     return {
-      eyebrow: `Project ${String(art.projectIndex + 1).padStart(2, '0')} / ${String(PROJECTS.length).padStart(2, '0')}`,
+      eyebrow: `Project ${index + 1} of ${PROJECTS.length}`,
       title: project.title,
       subtitle: project.subtitle,
       accent: project.accent,
       body: <ProjectDetail project={project} />,
-      footer: <ProjectFooter projectIndex={art.projectIndex} />,
     }
   }
-  if (art.kind === 'about') return { ...ABOUT_META, accent: art.accent, body: <AboutPanel /> }
-  if (art.kind === 'skills') return { ...SKILLS_META, accent: art.accent, body: <SkillsPanel /> }
-  return { ...CONTACT_META, accent: art.accent, body: <ContactPanel /> }
+  if (kind === 'about') return { ...ABOUT_META, body: <AboutPanel /> }
+  if (kind === 'contact') return { ...CONTACT_META, body: <ContactPanel /> }
+  if (kind === 'skills' || kind === 'business') {
+    const group = (kind === 'skills' ? SKILL_GROUPS : BUSINESS_SKILLS)[index]
+    return {
+      eyebrow: kind === 'skills' ? 'Technical Skills' : 'Business Skills',
+      title: group ? group.title : 'Business Skills',
+      accent: group?.accent ?? '#d4a656',
+      body: group ? <SkillsPanel group={group} /> : <Pending what="business skills" />,
+    }
+  }
+  const item = (kind === 'cert' ? CERTIFICATES : AWARDS)[index]
+  const label = kind === 'cert' ? 'Certificate' : 'Award'
+  return {
+    eyebrow: label,
+    title: item ? item.title : `${label} to be proclaimed`,
+    accent: '#d4a656',
+    body: item ? <RecordPanel item={item} /> : <Pending what={kind === 'cert' ? 'certificates' : 'awards'} />,
+  }
 }
 
-/** Detail card that pops up beside the painting the visitor is looking at. */
+/** Reading panel for whatever the visitor is standing before. */
 export default function PortfolioOverlay() {
-  const { activePanel, dismissPanel, phase, panelHoverRef } = useExperience()
-
-  const art = activePanel ? ARTWORK_BY_ID[activePanel] : null
-  const open = phase === 'inside' && !!art
-  const view = open ? describe(art) : null
+  const { activeId, close, fading } = useExperience()
+  const exhibit = activeId ? EXHIBIT_BY_ID[activeId] : null
+  const view = exhibit && !fading ? describe(exhibit) : null
 
   return (
     <div className="pointer-events-none absolute inset-0 z-40">
       <AnimatePresence mode="wait">
         {view ? (
           <PanelShell
-            key={art.id}
+            key={exhibit.id}
             eyebrow={view.eyebrow}
             title={view.title}
             subtitle={view.subtitle}
             accent={view.accent}
-            footer={view.footer}
-            onClose={dismissPanel}
-            onHover={(hovering) => {
-              panelHoverRef.current = hovering
-            }}
+            footer={<TourFooter id={exhibit.id} />}
+            onClose={close}
           >
             {view.body}
           </PanelShell>
